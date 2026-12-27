@@ -349,7 +349,7 @@ Number.prototype.toLocaleString = function(locale, options) {
             <div class="v2-card">
                 <div class="v2-sec-head"><span class="v2-sec-title" style="font-size:16px;">كل الأدوات</span></div>
                 <div class="tools-grid">
-                    <div class="tool-item" onclick="switchPage('debts')"><div class="tool-ico" style="background:linear-gradient(135deg,#f43f5e,#e11d48);">💳</div><div class="tool-name">تسديد الديون</div></div>
+                  onclick="document.getElementById('custom-debts-section').style.display='block'; renderCustomDebts();"
                     <div class="tool-item" onclick="switchPage('add-user')"><div class="tool-ico" style="background:linear-gradient(135deg,#10b981,#059669);">➕</div><div class="tool-name">مشترك جديد</div></div>
                     <div class="tool-item" onclick="switchPage('tasks')"><div class="tool-ico" style="background:linear-gradient(135deg,#3b82f6,#2563eb);">✅</div><div class="tool-name">المهام اليومية</div></div>
                     <div class="tool-item" onclick="switchPage('wa-templates')"><div class="tool-ico" style="background:linear-gradient(135deg,#f97316,#ea580c);">💬</div><div class="tool-name">الدردشة</div></div>
@@ -357,7 +357,7 @@ Number.prototype.toLocaleString = function(locale, options) {
                     <div class="tool-item" onclick="switchPage('profiles')"><div class="tool-ico" style="background:linear-gradient(135deg,#8b5cf6,#7c3aed);">📊</div><div class="tool-name">التقارير الحسابية</div></div>
                     <div class="tool-item" onclick="switchPage('live')"><div class="tool-ico" style="background:linear-gradient(135deg,#06b6d4,#0891b2);">📶</div><div class="tool-name">فحص الاتصال</div></div>
                     <div class="tool-item" onclick="window.open('https://fast.com','_blank')"><div class="tool-ico" style="background:linear-gradient(135deg,#2563eb,#1d4ed8);">⚡</div><div class="tool-name">اختبار السرعة</div></div>
-                    <div class="tool-item" onclick="switchPage('devices')"><div class="tool-ico" style="background:linear-gradient(135deg,#6366f1,#4f46e5);">📡</div><div class="tool-name">قائمة الأجهزة</div></div>
+            onclick="document.getElementById('direct-monitor-section').style.display='block'; renderDirectDevices();"
                     <div class="tool-item" onclick="switchPage('office-settings')"><div class="tool-ico" style="background:linear-gradient(135deg,#059669,#047857);">🎧</div><div class="tool-name">الدعم الفني</div></div>
                     <div class="tool-item" onclick="switchPage('logs')"><div class="tool-ico" style="background:linear-gradient(135deg,#a855f7,#7e22ce);">🕒</div><div class="tool-name">سجل العمليات</div></div>
                     <div class="tool-item" onclick="switchPage('settings')"><div class="tool-ico" style="background:linear-gradient(135deg,#475569,#1e293b);">⚙️</div><div class="tool-name">سيرفر ساس</div></div>
