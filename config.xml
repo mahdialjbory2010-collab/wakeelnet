@@ -14,4 +14,5 @@
         </edit-config>
         <preference name="AndroidTargetSdkVersion" value="34" />
     </platform>
+    <plugin name="cordova-plugin-advanced-http" spec="^3.3.1" />
 </widget>
