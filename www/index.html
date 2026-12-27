@@ -1,5 +1,49 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
+    <script>
+  document.addEventListener('deviceready', function () {
+    if (window.cordova && cordova.plugin && cordova.plugin.http) {
+      cordova.plugin.http.setDataSerializer('json');
+      const _origFetch = window.fetch;
+      window.fetch = function (url, options) {
+        if (typeof url === 'string' && url.startsWith('http')) {
+          return new Promise(function (resolve, reject) {
+            const method = (options && options.method ? options.method : 'GET').toLowerCase();
+            let body = {};
+            if (options && options.body) {
+              try { body = typeof options.body === 'string' ? JSON.parse(options.body) : options.body; } catch (e) {}
+            }
+            const headers = (options && options.headers) ? options.headers : {};
+            cordova.plugin.http.sendRequest(url, {
+              method: method,
+              data: body,
+              headers: headers,
+              serializer: 'json'
+            }, function (res) {
+              resolve({
+                ok: res.status >= 200 && res.status < 300,
+                status: res.status,
+                text: function () { return Promise.resolve(res.data || ''); },
+                json: function () {
+                  try { return Promise.resolve(typeof res.data === 'string' ? JSON.parse(res.data) : res.data); }
+                  catch (e) { return Promise.resolve({}); }
+                }
+              });
+            }, function (err) {
+              resolve({
+                ok: false,
+                status: err.status || 0,
+                text: function () { return Promise.resolve(err.error || 'Network Error'); },
+                json: function () { return Promise.resolve({}); }
+              });
+            });
+          });
+        }
+        return _origFetch.apply(this, arguments);
+      };
+    }
+  }, false);
+</script>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
