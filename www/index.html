@@ -1492,7 +1492,9 @@ function renderDirectDevices() {
   if (!el) return;
   const list = getDirectDevices();
   if (!list.length) { el.innerHTML = '<div style="text-align:center; color:#666; padding:16px;">لا توجد أجهزة مضافة بعد.</div>'; return; }
-  el.innerHTML = list.map(d => `<div style="background:#fff; border:1px solid #e5e7eb; border-radius:10px; padding:10px; margin-bottom:8px;">
+el.innerHTML = list.map(d => {
+  if (d.type === 'ubiquiti') return buildNanoCardHTML(d);
+  return `<div style="background:#fff; border:1px solid #e5e7eb; border-radius:10px; padding:10px; margin-bottom:8px;">
     <div style="display:flex; justify-content:space-between; align-items:center;">
       <div><div style="font-weight:bold; font-size:15px;">${d.name}</div><div style="font-size:12px; color:#6b7280;">${d.ip} • ${d.type}</div></div>
       <button onclick="deleteDirectDevice('${d.id}')" style="background:#fff; color:#dc2626; border:1px solid #fecaca; padding:4px 8px; border-radius:6px; font-size:11px;">حذف</button>
@@ -1503,9 +1505,164 @@ function renderDirectDevices() {
       ${d.type === 'mikrotik' ? `<button onclick="checkMikrotikDirect('${d.id}')" style="flex:1; background:#2563eb; color:#fff; border:none; padding:6px; border-radius:6px; font-size:12px;">فحص المنافذ والـ CPU</button>` : ''}
     </div>
     <div id="status-${d.id}" style="margin-top:8px;"></div>
-  </div>`).join('');
+ </div>`; }).join('');
 }
 document.addEventListener('DOMContentLoaded', () => { renderCustomDebts(); renderDirectDevices(); });
+  function buildNanoCardHTML(d, live) {
+  const sig = live?.signal ?? d.signal ?? -55;
+  const ccq = live?.ccq ?? d.ccq ?? 99;
+  const cpu = live?.cpu ?? d.cpu ?? 0;
+  const tx = live?.tx ?? d.tx ?? 144;
+  const rx = live?.rx ?? d.rx ?? 144;
+  const cable = live?.cable ?? d.cable ?? '100Mbps-Full';
+  const throughput = live?.throughput ?? d.throughput ?? '0 Mbps';
+  const uptime = live?.uptime ?? d.uptime ?? '-';
+
+  // تحويل الإشارة إلى نسبة للشريط (من -90 إلى -40)
+  const sigPct = Math.max(5, Math.min(100, Math.round(((sig + 90) / 50) * 100)));
+
+  return `
+  <div class="nano-card" id="nano-card-${d.id}">
+    <div class="nano-grid">
+      <!-- الجهة اليمنى: الاسم والآيبي والحالة -->
+      <div class="nano-right">
+        <div class="nano-name">${d.name}</div>
+        <div class="nano-sub">IP: ${d.ip}</div>
+        <div class="nano-sub">الكيبل: <b style="color:${cable.includes('1000') || cable.includes('100') ? '#4ade80' : '#f87171'};">${cable}</b></div>
+        <div class="nano-sub">النقل: <b style="color:#facc15;">${throughput}</b></div>
+        <div class="nano-sub" style="color:#4ade80;">● متصل | Uptime: ${uptime}</div>
+      </div>
+
+      <!-- الجهة اليسرى: الإشارة + CPU + CCQ + TX/RX -->
+      <div class="nano-left">
+        <div class="nano-metric"><span>الإشارة</span><span>${sig} dBm</span></div>
+        <div class="nano-bar"><div class="nano-bar-fill" style="width:${sigPct}%;"></div></div>
+
+        <div class="nano-metric"><span>CPU</span><span>${cpu}%</span></div>
+        <div class="nano-bar"><div class="nano-bar-fill" style="width:${Math.min(100, cpu)}%; background:#38bdf8;"></div></div>
+
+        <div class="nano-metric"><span>CCQ</span><span>${ccq}%</span></div>
+        <div class="nano-bar"><div class="nano-bar-fill" style="width:${Math.min(100, ccq)}%;"></div></div>
+
+        <div class="nano-rates">
+          <span>TX ${tx}M</span>
+          <span>RX ${rx}M</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="nano-actions">
+      <button class="nano-btn" style="background:#0f5132; color:#fff;" onclick="openDeviceWeb('${d.ip}', false)">دخول</button>
+      <button class="nano-btn" style="background:#2563eb; color:#fff;" onclick="refreshNanoLive('${d.id}')">تحديث القراءة</button>
+      <button class="nano-btn" style="background:#334155; color:#f87171;" onclick="deleteDirectDevice('${d.id}')">حذف</button>
+    </div>
+  </div>`;
+}
+
+// جلب القراءة المباشرة من أجهزة Ubiquiti (airOS)
+function refreshNanoLive(id) {
+  const list = getDirectDevices();
+  const d = list.find(x => x.id === id);
+  if (!d) return;
+
+  const card = document.getElementById('nano-card-' + id);
+  if (card) card.style.opacity = '0.7';
+
+  // ملاحظة: يتطلب أن يكون النانو مفتوحاً على نفس الشبكة ويسمح بقراءة status.cgi
+  fetch('http://' + d.ip + '/status.cgi', {
+    method: 'GET',
+    headers: d.user ? { 'Authorization': 'Basic ' + btoa(d.user + ':' + d.pass) } : {}
+  })
+  .then(r => r.json())
+  .then(data => {
+    const w = data.wireless || {};
+    const h = data.host || {};
+    const iface = (data.interfaces && data.interfaces[0]) || {};
+    d.signal = w.signal ?? -55;
+    d.ccq = w.ccq ? Math.round(w.ccq / 10) : 99;
+    d.tx = w.txrate ?? 144;
+    d.rx = w.rxrate ?? 144;
+    d.cpu = h.cpuload ?? 0;
+    d.uptime = h.uptime ? Math.floor(h.uptime / 3600) + ' ساعة' : '-';
+    d.cable = iface.status ? (iface.status.speed ? iface.status.speed + 'Mbps' : 'متصل') : '100Mbps-Full';
+    saveDirectDevicesList(list);
+  })
+  .catch(() => {
+    if (card) card.style.opacity = '1';
+    alert('تعذر سحب القراءة التلقائية من ' + d.ip + ' — تأكد من تسجيل الدخول للنانو أو اتصالك بنفس الرينج.');
+  });
+}
 </script>
+  <style>
+  .nano-card {
+    background: #1e293b;
+    color: #f8fafc;
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 12px;
+    border: 1px solid #334155;
+    font-family: 'Cairo', sans-serif;
+    direction: rtl;
+  }
+  .nano-grid {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    align-items: stretch;
+  }
+  .nano-right {
+    flex: 1;
+    border-left: 1px solid #334155;
+    padding-left: 10px;
+  }
+  .nano-left {
+    width: 145px;
+    direction: ltr;
+    text-align: left;
+  }
+  .nano-name { font-size: 15px; font-weight: bold; color: #fff; margin-bottom: 4px; }
+  .nano-sub { font-size: 11px; color: #94a3b8; margin-bottom: 2px; }
+  .nano-metric {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    margin-top: 5px;
+    font-weight: bold;
+  }
+  .nano-bar {
+    height: 6px;
+    border-radius: 4px;
+    background: #334155;
+    overflow: hidden;
+    margin-top: 2px;
+  }
+  .nano-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #ef4444, #f59e0b, #22c55e);
+  }
+  .nano-rates {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10.5px;
+    color: #38bdf8;
+    margin-top: 6px;
+    font-weight: bold;
+  }
+  .nano-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .nano-btn {
+    flex: 1;
+    padding: 6px;
+    border-radius: 8px;
+    border: none;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+</style>
 </body>
 </html>
