@@ -1139,7 +1139,7 @@ async function addAndLoginServer() {
     const res = await fetch(`${url}/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: user, password: pass })
+    body: JSON.stringify({ payload: CryptoJS.AES.encrypt(JSON.stringify({ username: user, password: pass }), 'abcdefghijuklmno0123456789012345').toString() })
     });
     const text = await res.text();
     let data = {};
