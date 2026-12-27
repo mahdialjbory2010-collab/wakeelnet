@@ -318,7 +318,7 @@ Number.prototype.toLocaleString = function(locale, options) {
                     <div class="wk-lbl">ينتهي قريباً</div>
                     <div class="wk-sub orange"><span id="exp-today-lbl">0</span> منهم اليوم</div>
                 </div>
-                <div class="wk-card" onclick="switchPage('debts')">
+                <div class="wk-card" onclick="document.getElementById('custom-debts-section').style.display='block'; renderCustomDebts();">
                     <div class="wk-icon red">💳</div>
                     <div class="wk-num" id="home-total-debt">0 د.ع</div>
                     <div class="wk-lbl" id="home-debt-count">ديون على 0</div>
