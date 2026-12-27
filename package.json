@@ -1,1 +1,10 @@
-
+{
+  "name": "wakeelnet",
+  "displayName": "وكيل نت",
+  "version": "1.0.0",
+  "description": "WakeelNet ISP Manager",
+  "main": "index.html",
+  "dependencies": {
+    "cordova-android": "^13.0.0"
+  }
+}
