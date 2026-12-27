@@ -2,7 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <script src="cordova.js"></script> 
-<script> 
+<script>
+  const _origToLocaleString = Number.prototype.toLocaleString;
+Number.prototype.toLocaleString = function(locale, options) {
+  return _origToLocaleString.call(this, 'en-US', options);
+};
   document.addEventListener('deviceready', function () {
     if (window.cordova && cordova.plugin && cordova.plugin.http) {
       cordova.plugin.http.setDataSerializer('json');
