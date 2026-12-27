@@ -349,7 +349,7 @@ Number.prototype.toLocaleString = function(locale, options) {
             <div class="v2-card">
                 <div class="v2-sec-head"><span class="v2-sec-title" style="font-size:16px;">كل الأدوات</span></div>
                 <div class="tools-grid">
-                    <div class="tool-item" onclick="switchPage('debts')"><div class="tool-ico" style="background:linear-gradient(135deg,#f43f5e,#e11d48);">💳</div><div class="tool-name">تسديد الديون</div></div>
+                    <div class="tool-item" onclick="document.getElementById('custom-debts-section').style.display='block'; renderCustomDebts();"><div class="tool-ico" style="background:linear-gradient(135deg,#f43f5e,#e11d48);">💳</div><div class="tool-name">تسديد الديون</div></div>
                     <div class="tool-item" onclick="switchPage('add-user')"><div class="tool-ico" style="background:linear-gradient(135deg,#10b981,#059669);">➕</div><div class="tool-name">مشترك جديد</div></div>
                     <div class="tool-item" onclick="switchPage('tasks')"><div class="tool-ico" style="background:linear-gradient(135deg,#3b82f6,#2563eb);">✅</div><div class="tool-name">المهام اليومية</div></div>
                     <div class="tool-item" onclick="switchPage('wa-templates')"><div class="tool-ico" style="background:linear-gradient(135deg,#f97316,#ea580c);">💬</div><div class="tool-name">الدردشة</div></div>
@@ -357,7 +357,7 @@ Number.prototype.toLocaleString = function(locale, options) {
                     <div class="tool-item" onclick="switchPage('profiles')"><div class="tool-ico" style="background:linear-gradient(135deg,#8b5cf6,#7c3aed);">📊</div><div class="tool-name">التقارير الحسابية</div></div>
                     <div class="tool-item" onclick="switchPage('live')"><div class="tool-ico" style="background:linear-gradient(135deg,#06b6d4,#0891b2);">📶</div><div class="tool-name">فحص الاتصال</div></div>
                     <div class="tool-item" onclick="window.open('https://fast.com','_blank')"><div class="tool-ico" style="background:linear-gradient(135deg,#2563eb,#1d4ed8);">⚡</div><div class="tool-name">اختبار السرعة</div></div>
-                    <div class="tool-item" onclick="switchPage('devices')"><div class="tool-ico" style="background:linear-gradient(135deg,#6366f1,#4f46e5);">📡</div><div class="tool-name">قائمة الأجهزة</div></div>
+                    <div class="tool-item" onclick="document.getElementById('direct-monitor-section').style.display='block'; renderDirectDevices();"><div class="tool-ico" style="background:linear-gradient(135deg,#6366f1,#4f46e5);">📡</div><div class="tool-name">قائمة الأجهزة</div></div>
                     <div class="tool-item" onclick="switchPage('office-settings')"><div class="tool-ico" style="background:linear-gradient(135deg,#059669,#047857);">🎧</div><div class="tool-name">الدعم الفني</div></div>
                     <div class="tool-item" onclick="switchPage('logs')"><div class="tool-ico" style="background:linear-gradient(135deg,#a855f7,#7e22ce);">🕒</div><div class="tool-name">سجل العمليات</div></div>
                     <div class="tool-item" onclick="switchPage('settings')"><div class="tool-ico" style="background:linear-gradient(135deg,#475569,#1e293b);">⚙️</div><div class="tool-name">سيرفر ساس</div></div>
@@ -1278,6 +1278,234 @@ async function addAndLoginServer() {
         setTodayDate(); updateGreeting(); updateDashboard(); populateProfileSelect(); renderServersList(); renderDebts();
         if (getActiveServer()) setTimeout(() => syncAllFromSAS4(false), 700);
     });
+</script>
+  <!-- ===== قسم الديون المتكامل (نافذة كاملة) ===== -->
+<div id="custom-debts-section" style="display:none; position:fixed; inset:0; background:#f8fafc; z-index:9995; overflow-y:auto; padding:16px; padding-bottom:90px; direction:rtl; font-family:'Cairo', sans-serif;">
+  <button onclick="document.getElementById('custom-debts-section').style.display='none'" style="background:#dc2626; color:#fff; border:none; padding:6px 14px; border-radius:8px; font-weight:bold; margin-bottom:12px;">✕ إغلاق</button>
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+    <h3 style="margin:0; font-size:18px; color:#0f5132;">إدارة الديون</h3>
+    <button onclick="openDebtModal()" style="background:#0f5132; color:#fff; border:none; padding:8px 14px; border-radius:8px; font-weight:bold;">+ إضافة</button>
+  </div>
+  <div style="display:flex; gap:8px; margin-bottom:10px;">
+    <div style="flex:1; background:#fee2e2; padding:8px; border-radius:8px; text-align:center;">
+      <div style="font-size:11px; color:#991b1b;">ديون لنا (نطلبهم)</div>
+      <div id="sum-owed-to-me" style="font-weight:bold; color:#dc2626;">0 د.ع</div>
+    </div>
+    <div style="flex:1; background:#dcfce7; padding:8px; border-radius:8px; text-align:center;">
+      <div style="font-size:11px; color:#166534;">ديون علينا (يطلبوننا)</div>
+      <div id="sum-i-owe" style="font-weight:bold; color:#16a34a;">0 د.ع</div>
+    </div>
+  </div>
+  <input id="debt-search" oninput="renderCustomDebts()" type="text" placeholder="ابحث بالاسم أو الرقم..." style="width:100%; padding:8px; border:1px solid #ccc; border-radius:8px; margin-bottom:10px; box-sizing:border-box;">
+  <div style="display:flex; gap:6px; margin-bottom:10px;">
+    <button onclick="exportDebtsBackup()" style="flex:1; background:#e5e7eb; border:none; padding:6px; border-radius:6px; font-size:12px;">نسخ احتياطي</button>
+    <button onclick="importDebtsBackup()" style="flex:1; background:#e5e7eb; border:none; padding:6px; border-radius:6px; font-size:12px;">استيراد نسخة</button>
+  </div>
+  <div id="custom-debts-list"></div>
+</div>
+
+<!-- نافذة إضافة/تعديل دين -->
+<div id="debt-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:9999; align-items:center; justify-content:center;">
+  <div style="background:#fff; width:92%; max-width:400px; border-radius:12px; padding:16px; direction:rtl;">
+    <h4 id="debt-modal-title" style="margin:0 0 12px 0;">إضافة مشترك جديد</h4>
+    <input type="hidden" id="dm-id">
+    <label style="font-size:12px;">الاسم</label>
+    <input id="dm-name" type="text" style="width:100%; padding:8px; margin:4px 0 8px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box;">
+    <label style="font-size:12px;">رقم الواتساب (مثال: 07701234567)</label>
+    <input id="dm-phone" type="tel" style="width:100%; padding:8px; margin:4px 0 8px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box;">
+    <label style="font-size:12px;">دين عليه (مبلغ أطلبه منه)</label>
+    <input id="dm-owed-to-me" type="number" value="0" style="width:100%; padding:8px; margin:4px 0 8px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box;">
+    <label style="font-size:12px;">دين لي / له (مبلغ يطلبني إياه)</label>
+    <input id="dm-i-owe" type="number" value="0" style="width:100%; padding:8px; margin:4px 0 8px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box;">
+    <label style="font-size:12px;">المصدر / ملاحظة</label>
+    <input id="dm-note" type="text" placeholder="ساس / خارج الساس" style="width:100%; padding:8px; margin:4px 0 12px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box;">
+    <div style="display:flex; gap:8px;">
+      <button onclick="saveDebtModal()" style="flex:1; background:#0f5132; color:#fff; border:none; padding:9px; border-radius:8px; font-weight:bold;">حفظ</button>
+      <button onclick="closeDebtModal()" style="flex:1; background:#e5e7eb; color:#111; border:none; padding:9px; border-radius:8px;">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== قسم أجهزة البرج (نافذة كاملة) ===== -->
+<div id="direct-monitor-section" style="display:none; position:fixed; inset:0; background:#f8fafc; z-index:9995; overflow-y:auto; padding:16px; padding-bottom:90px; direction:rtl; font-family:'Cairo', sans-serif;">
+  <button onclick="document.getElementById('direct-monitor-section').style.display='none'" style="background:#dc2626; color:#fff; border:none; padding:6px 14px; border-radius:8px; font-weight:bold; margin-bottom:12px;">✕ إغلاق</button>
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+    <h3 style="margin:0; font-size:18px; color:#0f5132;">أجهزة البرج (دخول مباشر)</h3>
+    <button onclick="openDeviceModal()" style="background:#0f5132; color:#fff; border:none; padding:8px 14px; border-radius:8px; font-weight:bold;">+ إضافة جهاز</button>
+  </div>
+  <div id="direct-devices-list"></div>
+</div>
+
+<!-- نافذة إضافة جهاز -->
+<div id="device-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:9999; align-items:center; justify-content:center;">
+  <div style="background:#fff; width:92%; max-width:400px; border-radius:12px; padding:16px; direction:rtl;">
+    <h4 style="margin:0 0 12px 0;">إضافة جهاز جديد</h4>
+    <label style="font-size:12px;">اسم الجهاز</label>
+    <input id="dev-name" type="text" style="width:100%; padding:8px; margin:4px 0 8px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box;">
+    <label style="font-size:12px;">الآيبي (IP)</label>
+    <input id="dev-ip" type="text" style="width:100%; padding:8px; margin:4px 0 8px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box;">
+    <label style="font-size:12px;">نوع الجهاز</label>
+    <select id="dev-type" style="width:100%; padding:8px; margin:4px 0 8px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box;">
+      <option value="mikrotik">مايكروتك (RouterOS v7)</option>
+      <option value="ubiquiti">سكتر / نانو (Ubiquiti)</option>
+      <option value="mimosa">لنك (Mimosa)</option>
+    </select>
+    <label style="font-size:12px;">يوزر الدخول (للمايكروتك)</label>
+    <input id="dev-user" type="text" value="admin" style="width:100%; padding:8px; margin:4px 0 8px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box;">
+    <label style="font-size:12px;">كلمة السر (للمايكروتك)</label>
+    <input id="dev-pass" type="password" style="width:100%; padding:8px; margin:4px 0 12px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box;">
+    <div style="display:flex; gap:8px;">
+      <button onclick="saveDirectDevice()" style="flex:1; background:#0f5132; color:#fff; border:none; padding:9px; border-radius:8px; font-weight:bold;">حفظ</button>
+      <button onclick="document.getElementById('device-modal').style.display='none'" style="flex:1; background:#e5e7eb; color:#111; border:none; padding:9px; border-radius:8px;">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEBTS_STORAGE_KEY = 'wakeelnet_custom_debts_v1';
+function getCustomDebts() { try { return JSON.parse(localStorage.getItem(DEBTS_STORAGE_KEY)) || []; } catch (e) { return []; } }
+function setCustomDebts(list) { localStorage.setItem(DEBTS_STORAGE_KEY, JSON.stringify(list)); renderCustomDebts(); }
+function fmtMoney(n) { return Number(n || 0).toLocaleString('en-US') + ' د.ع'; }
+function sendWhatsAppNotice(phone, message) {
+  if (!phone) { alert('لا يوجد رقم واتساب مسجل'); return; }
+  let clean = phone.toString().replace(/\D/g, '');
+  if (clean.startsWith('07')) clean = '964' + clean.substring(1);
+  else if (clean.startsWith('7')) clean = '964' + clean;
+  window.open('https://wa.me/' + clean + '?text=' + encodeURIComponent(message), '_system');
+}
+function renderCustomDebts() {
+  const listEl = document.getElementById('custom-debts-list');
+  if (!listEl) return;
+  const q = (document.getElementById('debt-search')?.value || '').trim().toLowerCase();
+  const debts = getCustomDebts();
+  let sumOwed = 0, sumIOwe = 0;
+  debts.forEach(d => { sumOwed += Number(d.owedToMe || 0); sumIOwe += Number(d.iOwe || 0); });
+  document.getElementById('sum-owed-to-me').textContent = fmtMoney(sumOwed);
+  document.getElementById('sum-i-owe').textContent = fmtMoney(sumIOwe);
+  const filtered = debts.filter(d => (d.name || '').toLowerCase().includes(q) || (d.phone || '').includes(q));
+  if (!filtered.length) { listEl.innerHTML = '<div style="text-align:center; color:#666; padding:20px;">لا توجد بيانات حالياً</div>'; return; }
+  listEl.innerHTML = filtered.map(d => {
+    const net = Number(d.owedToMe || 0) - Number(d.iOwe || 0);
+    const col = net > 0 ? '#dc2626' : (net < 0 ? '#16a34a' : '#374151');
+    const lbl = net > 0 ? 'مطلوب: ' + fmtMoney(net) : (net < 0 ? 'له بذمتنا: ' + fmtMoney(Math.abs(net)) : 'صافي: 0 د.ع');
+    return `<div style="background:#fff; border:1px solid #e5e7eb; border-radius:10px; padding:10px; margin-bottom:8px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div><div style="font-weight:bold; font-size:15px;">${d.name}</div><div style="font-size:12px; color:#6b7280;">${d.phone || 'بدون رقم'} • ${d.note || 'خارج الساس'}</div></div>
+        <div style="font-weight:bold; color:${col}; font-size:13px;">${lbl}</div>
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+        <button onclick="quickAdjustDebt('${d.id}','add')" style="background:#fee2e2; color:#991b1b; border:none; padding:5px 9px; border-radius:6px; font-size:12px;">+ دين</button>
+        <button onclick="quickAdjustDebt('${d.id}','pay')" style="background:#dcfce7; color:#166534; border:none; padding:5px 9px; border-radius:6px; font-size:12px;">- تسديد</button>
+        <button onclick="remindDebtWA('${d.id}')" style="background:#25d366; color:#fff; border:none; padding:5px 9px; border-radius:6px; font-size:12px;">واتساب</button>
+        <button onclick="openDebtModal('${d.id}')" style="background:#e5e7eb; color:#111; border:none; padding:5px 9px; border-radius:6px; font-size:12px;">تعديل</button>
+        <button onclick="deleteDebt('${d.id}')" style="background:#fff; color:#dc2626; border:1px solid #fecaca; padding:5px 9px; border-radius:6px; font-size:12px;">حذف</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function openDebtModal(id = '') {
+  const item = getCustomDebts().find(x => x.id === id);
+  document.getElementById('debt-modal-title').textContent = item ? 'تعديل بيانات المشترك' : 'إضافة مشترك جديد';
+  document.getElementById('dm-id').value = item ? item.id : '';
+  document.getElementById('dm-name').value = item ? item.name : '';
+  document.getElementById('dm-phone').value = item ? item.phone : '';
+  document.getElementById('dm-owed-to-me').value = item ? item.owedToMe : 0;
+  document.getElementById('dm-i-owe').value = item ? item.iOwe : 0;
+  document.getElementById('dm-note').value = item ? (item.note || '') : 'خارج الساس';
+  document.getElementById('debt-modal').style.display = 'flex';
+}
+function closeDebtModal() { document.getElementById('debt-modal').style.display = 'none'; }
+function saveDebtModal() {
+  const id = document.getElementById('dm-id').value;
+  const name = document.getElementById('dm-name').value.trim();
+  if (!name) { alert('الرجاء إدخال الاسم'); return; }
+  const entry = { id: id || ('d_' + Date.now()), name, phone: document.getElementById('dm-phone').value.trim(), owedToMe: Number(document.getElementById('dm-owed-to-me').value || 0), iOwe: Number(document.getElementById('dm-i-owe').value || 0), note: document.getElementById('dm-note').value.trim() };
+  const list = getCustomDebts();
+  const idx = list.findIndex(x => x.id === entry.id);
+  if (idx >= 0) list[idx] = entry; else list.unshift(entry);
+  setCustomDebts(list);
+  closeDebtModal();
+}
+function quickAdjustDebt(id, mode) {
+  const list = getCustomDebts();
+  const item = list.find(x => x.id === id);
+  if (!item) return;
+  const amount = Number(prompt(mode === 'add' ? 'أدخل مبلغ الدين الجديد:' : 'أدخل المبلغ المسدد:', '0'));
+  if (!amount || amount <= 0) return;
+  if (mode === 'add') item.owedToMe = Number(item.owedToMe || 0) + amount;
+  else item.owedToMe = Math.max(0, Number(item.owedToMe || 0) - amount);
+  setCustomDebts(list);
+  const net = Number(item.owedToMe || 0) - Number(item.iOwe || 0);
+  if (item.phone && confirm('تم التحديث، هل تريد إرسال إشعار على واتساب؟')) {
+    sendWhatsAppNotice(item.phone, (mode === 'add' ? 'تم تسجيل دين بقيمة ' : 'تم استلام دفعة بقيمة ') + fmtMoney(amount) + '. الرصيد المتبقي: ' + fmtMoney(net));
+  }
+}
+function remindDebtWA(id) {
+  const item = getCustomDebts().find(x => x.id === id);
+  if (!item) return;
+  const net = Number(item.owedToMe || 0) - Number(item.iOwe || 0);
+  sendWhatsAppNotice(item.phone, 'مرحباً ' + item.name + '، الرصيد المستحق على حسابكم هو ' + fmtMoney(net) + '.');
+}
+function deleteDebt(id) { if (confirm('حذف هذا المشترك؟')) setCustomDebts(getCustomDebts().filter(x => x.id !== id)); }
+function exportDebtsBackup() { prompt('انسخ هذا النص واحفظه كنسخة احتياطية:', localStorage.getItem(DEBTS_STORAGE_KEY) || '[]'); }
+function importDebtsBackup() {
+  const data = prompt('الصق نص النسخة الاحتياطية هنا:');
+  if (!data) return;
+  try { const p = JSON.parse(data); if (Array.isArray(p)) { setCustomDebts(p); alert('تم الاستيراد بنجاح'); } } catch (e) { alert('نص غير صالح'); }
+}
+
+const DEVICES_STORAGE_KEY = 'wakeelnet_direct_devices_v1';
+function getDirectDevices() { try { return JSON.parse(localStorage.getItem(DEVICES_STORAGE_KEY)) || []; } catch (e) { return []; } }
+function saveDirectDevicesList(list) { localStorage.setItem(DEVICES_STORAGE_KEY, JSON.stringify(list)); renderDirectDevices(); }
+function openDeviceModal() { document.getElementById('dev-name').value = ''; document.getElementById('dev-ip').value = ''; document.getElementById('device-modal').style.display = 'flex'; }
+function saveDirectDevice() {
+  const name = document.getElementById('dev-name').value.trim();
+  const ip = document.getElementById('dev-ip').value.trim();
+  if (!name || !ip) { alert('الرجاء إدخال الاسم والآيبي'); return; }
+  const list = getDirectDevices();
+  list.push({ id: 'dev_' + Date.now(), name, ip, type: document.getElementById('dev-type').value, user: document.getElementById('dev-user').value.trim(), pass: document.getElementById('dev-pass').value });
+  saveDirectDevicesList(list);
+  document.getElementById('device-modal').style.display = 'none';
+}
+function deleteDirectDevice(id) { if (confirm('حذف هذا الجهاز؟')) saveDirectDevicesList(getDirectDevices().filter(d => d.id !== id)); }
+function openDeviceWeb(ip, useHttps = false) {
+  let clean = ip.trim();
+  if (!clean.startsWith('http://') && !clean.startsWith('https://')) clean = (useHttps ? 'https://' : 'http://') + clean;
+  window.open(clean, '_system');
+}
+function checkMikrotikDirect(id) {
+  const dev = getDirectDevices().find(d => d.id === id);
+  const out = document.getElementById('status-' + id);
+  if (!dev || !out) return;
+  out.innerHTML = '<span style="color:#6b7280;">جاري الاتصال...</span>';
+  const headers = { 'Authorization': 'Basic ' + btoa(dev.user + ':' + dev.pass) };
+  Promise.all([
+    fetch('http://' + dev.ip + '/rest/system/resource', { headers }).then(r => r.json()),
+    fetch('http://' + dev.ip + '/rest/interface', { headers }).then(r => r.json())
+  ]).then(([sys, ifaces]) => {
+    const ports = (Array.isArray(ifaces) ? ifaces : []).filter(i => ['ether','sfp','sfp-sfpplus'].includes(i.type)).map(i => `<span style="display:inline-block;margin:2px;padding:2px 6px;border-radius:4px;font-size:11px;background:${i.running==='true'?'#dcfce7':'#fee2e2'};color:${i.running==='true'?'#166534':'#991b1b'};">${i.name}: ${i.running==='true'?'شغال':'طافي'}</span>`).join('');
+    out.innerHTML = `<div style="font-size:12px;color:#166534;margin-bottom:4px;">✅ متصل | CPU: <b>${sys['cpu-load']||0}%</b> | Uptime: <b>${sys.uptime||'-'}</b></div><div>${ports}</div>`;
+  }).catch(() => { out.innerHTML = '<span style="color:#dc2626;font-size:12px;">❌ تعذر الاتصال — تأكد من الشبكة وتفعيل REST API</span>'; });
+}
+function renderDirectDevices() {
+  const el = document.getElementById('direct-devices-list');
+  if (!el) return;
+  const list = getDirectDevices();
+  if (!list.length) { el.innerHTML = '<div style="text-align:center; color:#666; padding:16px;">لا توجد أجهزة مضافة بعد.</div>'; return; }
+  el.innerHTML = list.map(d => `<div style="background:#fff; border:1px solid #e5e7eb; border-radius:10px; padding:10px; margin-bottom:8px;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div><div style="font-weight:bold; font-size:15px;">${d.name}</div><div style="font-size:12px; color:#6b7280;">${d.ip} • ${d.type}</div></div>
+      <button onclick="deleteDirectDevice('${d.id}')" style="background:#fff; color:#dc2626; border:1px solid #fecaca; padding:4px 8px; border-radius:6px; font-size:11px;">حذف</button>
+    </div>
+    <div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;">
+      <button onclick="openDeviceWeb('${d.ip}', false)" style="flex:1; background:#0f5132; color:#fff; border:none; padding:6px; border-radius:6px; font-size:12px;">دخول HTTP</button>
+      ${d.type !== 'mikrotik' ? `<button onclick="openDeviceWeb('${d.ip}', true)" style="flex:1; background:#0284c7; color:#fff; border:none; padding:6px; border-radius:6px; font-size:12px;">دخول HTTPS</button>` : ''}
+      ${d.type === 'mikrotik' ? `<button onclick="checkMikrotikDirect('${d.id}')" style="flex:1; background:#2563eb; color:#fff; border:none; padding:6px; border-radius:6px; font-size:12px;">فحص المنافذ والـ CPU</button>` : ''}
+    </div>
+    <div id="status-${d.id}" style="margin-top:8px;"></div>
+  </div>`).join('');
+}
+document.addEventListener('DOMContentLoaded', () => { renderCustomDebts(); renderDirectDevices(); });
 </script>
 </body>
 </html>
