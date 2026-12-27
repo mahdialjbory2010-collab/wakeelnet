@@ -1279,5 +1279,65 @@ async function addAndLoginServer() {
         if (getActiveServer()) setTimeout(() => syncAllFromSAS4(false), 700);
     });
 </script>
+  <!-- ===== قسم الديون المتكامل (الخطوة 1) ===== -->
+<div id="custom-debts-section" style="padding:12px; direction:rtl; font-family:'Cairo', sans-serif;">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+    <h3 style="margin:0; font-size:18px; color:#0f5132;">إدارة الديون والذمم</h3>
+    <button onclick="openDebtModal()" style="background:#0f5132; color:#fff; border:none; padding:8px 14px; border-radius:8px; font-weight:bold;">
+      + إضافة مشترك
+    </button>
+  </div>
+
+  <!-- ملخص الأرقام -->
+  <div style="display:flex; gap:8px; margin-bottom:12px;">
+    <div style="flex:1; background:#fff5f5; border:1px solid #fecaca; padding:8px; border-radius:8px; text-align:center;">
+      <div style="font-size:12px; color:#991b1b;">لي (على المشتركين)</div>
+      <div id="sum-owed-to-me" style="font-weight:bold; color:#dc2626;">0 د.ع</div>
+    </div>
+    <div style="flex:1; background:#f0fdf4; border:1px solid #bbf7d0; padding:8px; border-radius:8px; text-align:center;">
+      <div style="font-size:12px; color:#166534;">عليّ (للمشتركين)</div>
+      <div id="sum-i-owe" style="font-weight:bold; color:#16a34a;">0 د.ع</div>
+    </div>
+  </div>
+
+  <!-- بحث ونسخ احتياطي -->
+  <input id="debt-search" type="text" oninput="renderCustomDebts()" placeholder="ابحث بالاسم أو رقم الواتساب..."
+    style="width:100%; padding:9px; border:1px solid #ccc; border-radius:8px; margin-bottom:8px; box-sizing:border-box;">
+
+  <div style="display:flex; gap:8px; margin-bottom:12px;">
+    <button onclick="exportDebtsBackup()" style="flex:1; padding:7px; border:1px solid #0f5132; background:#fff; color:#0f5132; border-radius:6px; font-size:12px;">تصدير نسخة احتياطية</button>
+    <button onclick="importDebtsBackup()" style="flex:1; padding:7px; border:1px solid #0f5132; background:#fff; color:#0f5132; border-radius:6px; font-size:12px;">استيراد نسخة</button>
+  </div>
+
+  <!-- قائمة المشتركين -->
+  <div id="custom-debts-list"></div>
+</div>
+
+<!-- نافذة إضافة / تعديل مشترك -->
+<div id="debt-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:9999; align-items:center; justify-content:center;">
+  <div style="background:#fff; width:92%; max-width:400px; border-radius:12px; padding:16px; direction:rtl;">
+    <h4 id="debt-modal-title" style="margin:0 0 12px 0;">إضافة مشترك جديد</h4>
+    <input type="hidden" id="dm-id">
+    <label style="font-size:12px;">الاسم</label>
+    <input id="dm-name" type="text" style="width:100%; padding:8px; margin:4px 0 8px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box;">
+
+    <label style="font-size:12px;">رقم الواتساب (مثال: 07701234567)</label>
+    <input id="dm-phone" type="tel" style="width:100%; padding:8px; margin:4px 0 8px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box;">
+
+    <label style="font-size:12px;">دين عليه (مبلغ أطلبه منه)</label>
+    <input id="dm-owed-to-me" type="number" value="0" style="width:100%; padding:8px; margin:4px 0 8px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box;">
+
+    <label style="font-size:12px;">دين لي / له (مبلغ يطلبني إياه أو دفع مقدم)</label>
+    <input id="dm-i-owe" type="number" value="0" style="width:100%; padding:8px; margin:4px 0 8px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box;">
+
+    <label style="font-size:12px;">المصدر / ملاحظة</label>
+    <input id="dm-note" type="text" placeholder="ساس / خارج الساس" style="width:100%; padding:8px; margin:4px 0 12px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box;">
+
+    <div style="display:flex; gap:8px;">
+      <button onclick="saveDebtModal()" style="flex:1; background:#0f5132; color:#fff; border:none; padding:9px; border-radius:8px; font-weight:bold;">حفظ</button>
+      <button onclick="closeDebtModal()" style="flex:1; background:#e5e7eb; color:#111; border:none; padding:9px; border-radius:8px;">إلغاء</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>
