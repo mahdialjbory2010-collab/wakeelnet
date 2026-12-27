@@ -1278,64 +1278,153 @@ async function addAndLoginServer() {
         setTodayDate(); updateGreeting(); updateDashboard(); populateProfileSelect(); renderServersList(); renderDebts();
         if (getActiveServer()) setTimeout(() => syncAllFromSAS4(false), 700);
     });
+ // ===== المراقبة المباشرة للأجهزة من داخل التطبيق =====
+const DEVICES_STORAGE_KEY = 'wakeelnet_direct_devices_v1';
+
+function getDirectDevices() {
+  try { return JSON.parse(localStorage.getItem(DEVICES_STORAGE_KEY)) || []; }
+  catch (e) { return []; }
+}
+
+function saveDirectDevicesList(list) {
+  localStorage.setItem(DEVICES_STORAGE_KEY, JSON.stringify(list));
+  renderDirectDevices();
+}
+
+function openDeviceModal() {
+  document.getElementById('dev-name').value = '';
+  document.getElementById('dev-ip').value = '';
+  document.getElementById('device-modal').style.display = 'flex';
+}
+
+function saveDirectDevice() {
+  const name = document.getElementById('dev-name').value.trim();
+  const ip = document.getElementById('dev-ip').value.trim();
+  if (!name || !ip) { alert('الرجاء إدخال الاسم والآيبي'); return; }
+
+  const list = getDirectDevices();
+  list.push({
+    id: 'dev_' + Date.now(),
+    name,
+    ip,
+    type: document.getElementById('dev-type').value,
+    user: document.getElementById('dev-user').value.trim(),
+    pass: document.getElementById('dev-pass').value
+  });
+  saveDirectDevicesList(list);
+  document.getElementById('device-modal').style.display = 'none';
+}
+
+function deleteDirectDevice(id) {
+  if (!confirm('حذف هذا الجهاز من القائمة؟')) return;
+  saveDirectDevicesList(getDirectDevices().filter(d => d.id !== id));
+}
+
+function openDeviceWeb(ip) {
+  const url = ip.startsWith('http') ? ip : 'http://' + ip;
+  window.open(url, '_system');
+}
+
+function checkMikrotikDirect(id) {
+  const dev = getDirectDevices().find(d => d.id === id);
+  const out = document.getElementById('status-' + id);
+  if (!dev || !out) return;
+  out.innerHTML = '<span style="color:#6b7280;">جاري الاتصال بالراوتر...</span>';
+
+  const auth = 'Basic ' + btoa(dev.user + ':' + dev.pass);
+  const headers = { 'Authorization': auth };
+
+  Promise.all([
+    fetch(`http://${dev.ip}/rest/system/resource`, { headers }).then(r => r.json()),
+    fetch(`http://${dev.ip}/rest/interface`, { headers }).then(r => r.json())
+  ])
+  .then(([sys, ifaces]) => {
+    const portsHtml = (Array.isArray(ifaces) ? ifaces : [])
+      .filter(i => ['ether', 'sfp', 'sfp-sfpplus'].includes(i.type))
+      .map(i => {
+        const up = i.running === 'true';
+        return `<span style="display:inline-block; margin:2px; padding:2px 6px; border-radius:4px; font-size:11px; background:${up ? '#dcfce7' : '#fee2e2'}; color:${up ? '#166534' : '#991b1b'};">${i.name}: ${up ? 'شغال' : 'طافي'}</span>`;
+      }).join('');
+
+    out.innerHTML = `
+      <div style="font-size:12px; color:#166534; margin-bottom:4px;">
+        ✅ متصل | CPU: <b>${sys['cpu-load'] || 0}%</b> | Uptime: <b>${sys.uptime || '-'}</b>
+      </div>
+      <div>${portsHtml}</div>
+    `;
+  })
+  .catch(() => {
+    out.innerHTML = '<span style="color:#dc2626; font-size:12px;">❌ تعذر الاتصال — تأكد أنك بنفس الشبكة وأن REST API مفعّل على المايكروتك (www: port 80)</span>';
+  });
+}
+
+function renderDirectDevices() {
+  const el = document.getElementById('direct-devices-list');
+  if (!el) return;
+  const list = getDirectDevices();
+  if (list.length === 0) {
+    el.innerHTML = '<div style="text-align:center; color:#666; padding:16px;">لا توجد أجهزة مضافة بعد. اضغط "+ إضافة جهاز".</div>';
+    return;
+  }
+
+  el.innerHTML = list.map(d => `
+    <div style="background:#fff; border:1px solid #e5e7eb; border-radius:10px; padding:10px; margin-bottom:8px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div style="font-weight:bold; font-size:15px;">${d.name}</div>
+          <div style="font-size:12px; color:#6b7280;">${d.ip} • ${d.type}</div>
+        </div>
+        <button onclick="deleteDirectDevice('${d.id}')" style="background:#fff; color:#dc2626; border:1px solid #fecaca; padding:4px 8px; border-radius:6px; font-size:11px;">حذف</button>
+      </div>
+      <div style="display:flex; gap:6px; margin-top:8px;">
+        <button onclick="openDeviceWeb('${d.ip}')" style="flex:1; background:#0f5132; color:#fff; border:none; padding:6px; border-radius:6px; font-size:12px;">دخول مباشر</button>
+        ${d.type === 'mikrotik' ? `<button onclick="checkMikrotikDirect('${d.id}')" style="flex:1; background:#2563eb; color:#fff; border:none; padding:6px; border-radius:6px; font-size:12px;">فحص المنافذ والـ CPU</button>` : ''}
+      </div>
+      <div id="status-${d.id}" style="margin-top:8px;"></div>
+    </div>
+  `).join('');
+}
+
+document.addEventListener('DOMContentLoaded', renderDirectDevices); 
 </script>
-  <!-- ===== قسم الديون المتكامل (الخطوة 1) ===== -->
-<div id="custom-debts-section" style="padding:12px; direction:rtl; font-family:'Cairo', sans-serif;">
+ <!-- ===== قسم المراقبة المباشرة للأجهزة (بدون سيرفر خارجي) ===== -->
+<div id="direct-monitor-section" style="padding:12px; direction:rtl; font-family:'Cairo', sans-serif;">
   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-    <h3 style="margin:0; font-size:18px; color:#0f5132;">إدارة الديون والذمم</h3>
-    <button onclick="openDebtModal()" style="background:#0f5132; color:#fff; border:none; padding:8px 14px; border-radius:8px; font-weight:bold;">
-      + إضافة مشترك
+    <h3 style="margin:0; font-size:18px; color:#0f5132;">أجهزة البرج (دخول مباشر)</h3>
+    <button onclick="openDeviceModal()" style="background:#0f5132; color:#fff; border:none; padding:8px 14px; border-radius:8px; font-weight:bold;">
+      + إضافة جهاز
     </button>
   </div>
 
-  <!-- ملخص الأرقام -->
-  <div style="display:flex; gap:8px; margin-bottom:12px;">
-    <div style="flex:1; background:#fff5f5; border:1px solid #fecaca; padding:8px; border-radius:8px; text-align:center;">
-      <div style="font-size:12px; color:#991b1b;">لي (على المشتركين)</div>
-      <div id="sum-owed-to-me" style="font-weight:bold; color:#dc2626;">0 د.ع</div>
-    </div>
-    <div style="flex:1; background:#f0fdf4; border:1px solid #bbf7d0; padding:8px; border-radius:8px; text-align:center;">
-      <div style="font-size:12px; color:#166534;">عليّ (للمشتركين)</div>
-      <div id="sum-i-owe" style="font-weight:bold; color:#16a34a;">0 د.ع</div>
-    </div>
-  </div>
-
-  <!-- بحث ونسخ احتياطي -->
-  <input id="debt-search" type="text" oninput="renderCustomDebts()" placeholder="ابحث بالاسم أو رقم الواتساب..."
-    style="width:100%; padding:9px; border:1px solid #ccc; border-radius:8px; margin-bottom:8px; box-sizing:border-box;">
-
-  <div style="display:flex; gap:8px; margin-bottom:12px;">
-    <button onclick="exportDebtsBackup()" style="flex:1; padding:7px; border:1px solid #0f5132; background:#fff; color:#0f5132; border-radius:6px; font-size:12px;">تصدير نسخة احتياطية</button>
-    <button onclick="importDebtsBackup()" style="flex:1; padding:7px; border:1px solid #0f5132; background:#fff; color:#0f5132; border-radius:6px; font-size:12px;">استيراد نسخة</button>
-  </div>
-
-  <!-- قائمة المشتركين -->
-  <div id="custom-debts-list"></div>
+  <div id="direct-devices-list"></div>
 </div>
 
-<!-- نافذة إضافة / تعديل مشترك -->
-<div id="debt-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:9999; align-items:center; justify-content:center;">
+<!-- نافذة إضافة جهاز -->
+<div id="device-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:9999; align-items:center; justify-content:center;">
   <div style="background:#fff; width:92%; max-width:400px; border-radius:12px; padding:16px; direction:rtl;">
-    <h4 id="debt-modal-title" style="margin:0 0 12px 0;">إضافة مشترك جديد</h4>
-    <input type="hidden" id="dm-id">
-    <label style="font-size:12px;">الاسم</label>
-    <input id="dm-name" type="text" style="width:100%; padding:8px; margin:4px 0 8px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box;">
+    <h4 style="margin:0 0 12px 0;">إضافة جهاز جديد</h4>
+    <label style="font-size:12px;">اسم الجهاز (مثال: RB5009 الرئيسي / سكتر الشمال)</label>
+    <input id="dev-name" type="text" style="width:100%; padding:8px; margin:4px 0 8px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box;">
 
-    <label style="font-size:12px;">رقم الواتساب (مثال: 07701234567)</label>
-    <input id="dm-phone" type="tel" style="width:100%; padding:8px; margin:4px 0 8px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box;">
+    <label style="font-size:12px;">الآيبي (IP) (مثال: 192.168.88.1)</label>
+    <input id="dev-ip" type="text" style="width:100%; padding:8px; margin:4px 0 8px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box;">
 
-    <label style="font-size:12px;">دين عليه (مبلغ أطلبه منه)</label>
-    <input id="dm-owed-to-me" type="number" value="0" style="width:100%; padding:8px; margin:4px 0 8px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box;">
+    <label style="font-size:12px;">نوع الجهاز</label>
+    <select id="dev-type" style="width:100%; padding:8px; margin:4px 0 8px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box;">
+      <option value="mikrotik">مايكروتك (RouterOS v7)</option>
+      <option value="ubiquiti">سكتر / نانو (Ubiquiti)</option>
+      <option value="mimosa">لنك (Mimosa)</option>
+    </select>
 
-    <label style="font-size:12px;">دين لي / له (مبلغ يطلبني إياه أو دفع مقدم)</label>
-    <input id="dm-i-owe" type="number" value="0" style="width:100%; padding:8px; margin:4px 0 8px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box;">
+    <label style="font-size:12px;">يوزر الدخول (للمايكروتك)</label>
+    <input id="dev-user" type="text" value="admin" style="width:100%; padding:8px; margin:4px 0 8px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box;">
 
-    <label style="font-size:12px;">المصدر / ملاحظة</label>
-    <input id="dm-note" type="text" placeholder="ساس / خارج الساس" style="width:100%; padding:8px; margin:4px 0 12px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box;">
+    <label style="font-size:12px;">كلمة السر (للمايكروتك)</label>
+    <input id="dev-pass" type="password" style="width:100%; padding:8px; margin:4px 0 12px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box;">
 
     <div style="display:flex; gap:8px;">
-      <button onclick="saveDebtModal()" style="flex:1; background:#0f5132; color:#fff; border:none; padding:9px; border-radius:8px; font-weight:bold;">حفظ</button>
-      <button onclick="closeDebtModal()" style="flex:1; background:#e5e7eb; color:#111; border:none; padding:9px; border-radius:8px;">إلغاء</button>
+      <button onclick="saveDirectDevice()" style="flex:1; background:#0f5132; color:#fff; border:none; padding:9px; border-radius:8px; font-weight:bold;">حفظ</button>
+      <button onclick="document.getElementById('device-modal').style.display='none'" style="flex:1; background:#e5e7eb; color:#111; border:none; padding:9px; border-radius:8px;">إلغاء</button>
     </div>
   </div>
 </div>
