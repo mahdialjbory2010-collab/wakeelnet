@@ -5,6 +5,7 @@
   "description": "WakeelNet ISP Manager",
   "main": "index.html",
   "dependencies": {
-    "cordova-android": "^13.0.0"
+    "cordova-android": "^13.0.0",
+    "cordova-plugin-advanced-http": "^3.3.1"
   }
 }
