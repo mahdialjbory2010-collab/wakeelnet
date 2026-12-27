@@ -1,1 +1,1202 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>وكيل نت - إدارة الشبكة والمشتركين</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background: #e5e7eb; color: #111827; display: flex; justify-content: center; }
+        .app-container { width: 100%; max-width: 480px; min-height: 100vh; background: #f3f6f5; position: relative; padding-bottom: 100px; overflow-x: hidden; }
+        .page { display: none; padding-bottom: 20px; }
+        .page.active { display: block; animation: fadeIn 0.2s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
+        /* ===== الهيدر الزمردي ===== */
+        .hero-v2 { background: linear-gradient(160deg, #0b6e56 0%, #095246 55%, #073f47 100%); color: #fff; padding: 14px 16px 38px; border-bottom-left-radius: 34px; border-bottom-right-radius: 34px; position: relative; }
+        .hv2-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+        .hv2-user-wrap { display: flex; align-items: center; gap: 10px; }
+        .hv2-icon-btn { width: 42px; height: 42px; border-radius: 14px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18); color: #fff; font-size: 19px; display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; }
+        .hv2-badge { position: absolute; top: -4px; left: -4px; background: #ef4444; color: #fff; font-size: 10px; font-weight: 800; min-width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px solid #095246; }
+        .hv2-avatar { width: 46px; height: 46px; border-radius: 15px; background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #1f2937; font-size: 21px; font-weight: 900; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 12px rgba(245,158,11,0.35); }
+        .hv2-greet-sub { font-size: 12px; color: #d1fae5; line-height: 1.2; }
+        .hv2-greet-name { font-size: 19px; font-weight: 900; color: #fff; line-height: 1.2; }
+
+        .hv2-pills-row { display: flex; gap: 8px; margin-bottom: 14px; }
+        .hv2-pill { flex: 1; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.22); border-radius: 99px; padding: 7px 12px; font-size: 11.5px; font-weight: 700; color: #ecfdf5; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; white-space: nowrap; }
+        .hv2-dot { width: 8px; height: 8px; border-radius: 50%; background: #34d399; display: inline-block; }
+
+        /* بطاقة دخل اليوم الزجاجية */
+        .hv2-glass { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); border-radius: 24px; padding: 16px; backdrop-filter: blur(8px); }
+        .hv2-income-row { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 14px; }
+        .hv2-inc-label { font-size: 13px; color: #d1fae5; font-weight: 600; }
+        .hv2-inc-val { font-size: 32px; font-weight: 900; color: #fbbf24; line-height: 1.1; margin: 2px 0; }
+        .hv2-inc-curr { font-size: 11.5px; color: #a7f3d0; }
+        .hv2-mini-chart { display: flex; align-items: flex-end; gap: 7px; height: 64px; padding-bottom: 4px; }
+        .hv2-mc-dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,0.35); }
+        .hv2-mc-dot.active { background: #fbbf24; }
+        .hv2-mc-bar { width: 7px; height: 56px; border-radius: 6px; background: rgba(255,255,255,0.35); }
+
+        .hv2-stats-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+        .hv2-s3-box { background: rgba(0,0,0,0.16); border-radius: 14px; padding: 10px 8px; text-align: right; }
+        .hv2-s3-num { font-size: 15px; font-weight: 900; color: #fff; }
+        .hv2-s3-lbl { font-size: 10.5px; color: #d1fae5; margin-top: 2px; }
+
+        .hv2-balance-bar { background: rgba(255,255,255,0.12); border: 1px solid rgba(251,191,36,0.45); border-radius: 14px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 700; color: #fef3c7; cursor: pointer; }
+
+        /* شريط البحث العائم */
+        .floating-search-row { display: flex; gap: 10px; align-items: center; padding: 0 16px; margin-top: -22px; position: relative; z-index: 10; }
+        .fs-input-wrap { flex: 1; background: #fff; border-radius: 18px; padding: 12px 14px; display: flex; align-items: center; gap: 8px; box-shadow: 0 8px 20px rgba(0,0,0,0.06); }
+        .fs-input-wrap input { border: none; outline: none; width: 100%; font-size: 13.5px; background: transparent; color: #111827; }
+        .fs-add-btn { width: 48px; height: 48px; border-radius: 16px; background: #059669; color: #fff; border: none; font-size: 20px; font-weight: 800; box-shadow: 0 8px 18px rgba(5,150,105,0.35); cursor: pointer; flex-shrink: 0; }
+
+        /* العناوين والأقسام */
+        .v2-section { padding: 18px 16px 0; }
+        .v2-sec-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .v2-sec-title { font-size: 18px; font-weight: 900; color: #0f172a; }
+        .v2-sec-link { font-size: 12.5px; font-weight: 700; color: #059669; background: none; border: none; cursor: pointer; }
+        .v2-card { background: #fff; border-radius: 22px; padding: 14px; box-shadow: 0 4px 16px rgba(15,23,42,0.04); }
+
+        /* شبكة عملك اليوم */
+        .work-grid-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+        .wk-card { background: #fff; border-radius: 22px; padding: 16px 14px; box-shadow: 0 4px 14px rgba(15,23,42,0.04); cursor: pointer; }
+        .wk-icon { width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 20px; color: #fff; margin-bottom: 12px; }
+        .wk-icon.blue { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+        .wk-icon.orange { background: linear-gradient(135deg, #f97316, #ea580c); }
+        .wk-icon.red { background: linear-gradient(135deg, #f43f5e, #e11d48); }
+        .wk-icon.purple { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+        .wk-num { font-size: 22px; font-weight: 900; color: #0f172a; line-height: 1.1; }
+        .wk-lbl { font-size: 13px; color: #475569; font-weight: 700; margin-top: 4px; }
+        .wk-sub { font-size: 11.5px; font-weight: 700; margin-top: 3px; }
+        .wk-sub.blue { color: #2563eb; } .wk-sub.orange { color: #ea580c; } .wk-sub.red { color: #e11d48; } .wk-sub.purple { color: #7c3aed; }
+
+        /* يحتاج متابعتك الآن */
+        .fup-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f1f5f9; }
+        .fup-item:last-child { border-bottom: none; padding-bottom: 2px; }
+        .fup-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .fup-av { width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #fff; font-weight: 900; font-size: 17px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .fup-av.green { background: linear-gradient(135deg, #10b981, #059669); }
+        .fup-name { font-size: 14px; font-weight: 800; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .fup-sub { font-size: 11.5px; color: #64748b; }
+        .fup-actions { display: flex; gap: 6px; align-items: center; }
+        .btn-wa-pill { width: 34px; height: 34px; border-radius: 10px; background: #ecfdf5; color: #059669; border: none; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .btn-renew-pill { background: #2563eb; color: #fff; border: none; border-radius: 10px; padding: 7px 14px; font-size: 12px; font-weight: 800; cursor: pointer; }
+        .badge-active-pill { background: #dcfce7; color: #059669; padding: 5px 12px; border-radius: 12px; font-size: 11.5px; font-weight: 800; }
+
+        /* كل الأدوات */
+        .tools-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 8px; }
+        .tool-item { display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; text-align: center; }
+        .tool-ico { width: 52px; height: 52px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 22px; color: #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.08); }
+        .tool-name { font-size: 11px; font-weight: 700; color: #334155; line-height: 1.2; }
+
+        /* أعلى الديون */
+        .top-debt-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #fef2f2; }
+        .top-debt-row:last-child { border-bottom: none; }
+        .td-amt { font-size: 14px; font-weight: 900; color: #dc2626; }
+        .td-pay-btn { background: #fff; border: 1.5px solid #fecaca; color: #dc2626; border-radius: 12px; padding: 5px 12px; font-size: 11.5px; font-weight: 800; cursor: pointer; }
+
+        /* رسم آخر 7 أيام */
+        .chart-7-legend { display: flex; gap: 12px; font-size: 11.5px; font-weight: 700; color: #475569; margin-bottom: 10px; }
+        .c7-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-left: 4px; }
+        .chart-7-bars { display: flex; justify-content: space-between; align-items: flex-end; height: 120px; padding: 0 4px; }
+        .c7-col { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; }
+        .c7-pair { display: flex; align-items: flex-end; gap: 3px; height: 94px; }
+        .c7-bar { width: 8px; border-radius: 6px; min-height: 5px; }
+        .c7-bar.inc { background: linear-gradient(180deg, #10b981, #059669); }
+        .c7-bar.prof { background: linear-gradient(180deg, #a78bfa, #7c3aed); }
+        .c7-day { font-size: 10.5px; font-weight: 700; color: #64748b; }
+
+        /* بطاقة بيانات ساس الداكنة */
+        .sas-dark-card { background: linear-gradient(155deg, #0b5d49 0%, #073d3d 100%); border-radius: 26px; padding: 18px 14px; color: #fff; box-shadow: 0 10px 24px rgba(7,61,61,0.22); }
+        .sd-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+        .sd-title { font-size: 17px; font-weight: 900; }
+        .sd-live { font-size: 11.5px; font-weight: 700; color: #6ee7b7; display: flex; align-items: center; gap: 5px; }
+        .sd-grid-6 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+        .sd-box { background: rgba(255,255,255,0.09); border-radius: 14px; padding: 11px 8px; text-align: right; cursor: pointer; }
+        .sd-num { font-size: 18px; font-weight: 900; color: #fff; }
+        .sd-num.green { color: #34d399; } .sd-num.amber { color: #fbbf24; } .sd-num.red { color: #fb7185; }
+        .sd-lbl { font-size: 10.5px; color: #d1fae5; margin-top: 2px; }
+
+        /* الصفحات الفرعية */
+        .sub-header { background: linear-gradient(135deg, #0b6e56, #073f47); color: #fff; padding: 16px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 50; }
+        .sub-header h2 { font-size: 17px; font-weight: 800; }
+        .back-btn { background: rgba(255,255,255,0.16); border: none; color: #fff; width: 34px; height: 34px; border-radius: 10px; font-size: 18px; cursor: pointer; }
+        .sync-pill { background: #10b981; color: #fff; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 20px; border: none; cursor: pointer; }
+        .section { padding: 14px 16px 0; }
+        .card-box { background: #fff; border-radius: 18px; padding: 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.03); border: 1px solid #eef2f0; margin-bottom: 10px; }
+        .search-bar { display: flex; gap: 8px; padding: 12px 16px 6px; }
+        .search-bar input { flex: 1; padding: 10px 14px; border-radius: 12px; border: 1px solid #d1d5db; font-size: 13.5px; outline: none; background: #fff; }
+        .filter-chips { display: flex; gap: 6px; overflow-x: auto; padding: 6px 16px 10px; scrollbar-width: none; }
+        .f-chip, .filter-btn, .n-tab, .d-sort-btn { white-space: nowrap; border: 1px solid #d1d5db; background: #fff; color: #374151; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; cursor: pointer; }
+        .f-chip.active, .filter-btn.active, .n-tab.active, .d-sort-btn.active { background: #065f46; color: #fff; border-color: #065f46; }
+        .toolbar-row { display: flex; justify-content: space-between; align-items: center; padding: 4px 16px 8px; font-size: 12px; color: #4b5563; }
+        .view-toggle { display: flex; gap: 4px; }
+        .vt-btn { border: 1px solid #d1d5db; background: #fff; border-radius: 8px; padding: 4px 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
+        .vt-btn.active { background: #065f46; color: #fff; border-color: #065f46; }
+        .users-list { padding: 0 16px; display: flex; flex-direction: column; gap: 10px; }
+        .u-card-new, .user-card, .live-card, .task-card, .log-card { background: #fff; border-radius: 16px; padding: 13px; border: 1px solid #e5e7eb; box-shadow: 0 2px 6px rgba(0,0,0,0.02); }
+        .u-card-head, .user-top, .log-top, .task-card { display: flex; justify-content: space-between; align-items: center; }
+        .u-head-right, .n-right, .task-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .u-avatar-wrap { position: relative; }
+        .u-avatar { width: 40px; height: 40px; border-radius: 12px; background: #d1fae5; color: #065f46; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; }
+        .u-avatar.expired { background: #fee2e2; color: #b91c1c; }
+        .u-avatar.expiring { background: #fef3c7; color: #b45309; }
+        .u-status-dot { position: absolute; bottom: -2px; left: -2px; width: 12px; height: 12px; border-radius: 50%; background: #10b981; border: 2px solid #fff; }
+        .u-status-dot.off { background: #9ca3af; }
+        .u-info-title, .user-name, .log-title { font-size: 14px; font-weight: 800; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .u-info-sub, .user-meta, .log-desc { font-size: 11.5px; color: #6b7280; margin-top: 2px; }
+        .u-days-pill, .badge { font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 12px; background: #e5e7eb; color: #374151; }
+        .u-days-pill.active, .badge.active { background: #d1fae5; color: #065f46; }
+        .u-days-pill.expiring, .badge.expiring { background: #fef3c7; color: #b45309; }
+        .u-days-pill.expired, .badge.expired, .badge.debt { background: #fee2e2; color: #b91c1c; }
+        .u-prog-track { height: 5px; background: #f3f4f6; border-radius: 99px; margin: 10px 0 8px; overflow: hidden; }
+        .u-prog-fill { height: 100%; background: #10b981; border-radius: 99px; }
+        .u-prog-fill.expiring { background: #f59e0b; } .u-prog-fill.expired { background: #ef4444; }
+        .u-meta-bar { display: flex; justify-content: space-between; font-size: 11px; color: #6b7280; margin-bottom: 10px; }
+        .u-online-lbl.on { color: #059669; font-weight: 700; }
+        .u-ip-copy, .ip-chip { background: #f3f4f6; padding: 1px 7px; border-radius: 6px; direction: ltr; font-weight: 700; cursor: pointer; color: #1f2937; }
+        .u-card-foot, .user-actions { display: flex; gap: 6px; }
+        .u-btn-renew, .submit-btn { flex: 1; background: #065f46; color: #fff; border: none; border-radius: 10px; padding: 9px; font-size: 13px; font-weight: 700; cursor: pointer; width: 100%; }
+        .u-btn-more { width: 40px; border: 1px solid #d1d5db; background: #f9fafb; border-radius: 10px; font-size: 16px; cursor: pointer; }
+        .u-extra-menu { display: none; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #e5e7eb; }
+        .u-extra-menu.show { display: flex; }
+        .btn-sm { flex: 1; border: none; border-radius: 9px; padding: 7px; font-size: 12px; font-weight: 700; cursor: pointer; }
+        .btn-open { background: #e0f2fe; color: #0369a1; } .btn-wa { background: #dcfce7; color: #15803d; } .btn-pay { background: #fef3c7; color: #b45309; } .btn-renew { background: #065f46; color: #fff; border: none; border-radius: 9px; padding: 7px 12px; font-weight: 700; cursor: pointer; } .btn-del { background: #fee2e2; color: #b91c1c; max-width: 44px; }
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 12.5px; font-weight: 700; color: #374151; margin-bottom: 4px; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px 12px; border-radius: 11px; border: 1px solid #d1d5db; font-size: 13.5px; outline: none; background: #fff; }
+        .price-row { display: flex; gap: 8px; margin: 8px 0; }
+        .price-row input { flex: 1; padding: 8px; border-radius: 9px; border: 1px solid #d1d5db; }
+        .img-preview { width: 80px; height: 80px; object-fit: cover; border-radius: 12px; display: none; margin-top: 6px; border: 1px solid #d1d5db; }
+        .img-preview.show { display: block; }
+        .more-item { display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 13px 14px; border-radius: 14px; margin-bottom: 8px; border: 1px solid #eef2f0; cursor: pointer; font-weight: 700; font-size: 13.5px; }
+        .n-group-title { font-size: 12px; font-weight: 800; color: #6b7280; margin: 12px 16px 6px; }
+        .n-card { background: #fff; margin: 0 16px 8px; padding: 12px; border-radius: 14px; border: 1px solid #eef2f0; display: flex; justify-content: space-between; align-items: center; }
+        .n-icon { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: #d1fae5; color: #065f46; }
+        .n-icon.expired { background: #fee2e2; color: #b91c1c; } .n-icon.expiring { background: #fef3c7; color: #b45309; }
+        .n-text { font-size: 12.5px; font-weight: 700; } .n-time, .log-time { font-size: 10.5px; color: #9ca3af; }
+        .n-renew-btn { background: #065f46; color: #fff; border: none; border-radius: 8px; padding: 5px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+        .task-text.done { text-decoration: line-through; color: #9ca3af; }
+
+        /* ===== الشريط السفلي العائم ===== */
+        .bottom-nav-float { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); width: calc(100% - 24px); max-width: 456px; background: #0f3d36; border-radius: 26px; display: flex; justify-content: space-around; align-items: center; padding: 8px 6px; z-index: 100; box-shadow: 0 10px 26px rgba(15,61,54,0.35); }
+        .nav-f { background: none; border: none; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 700; color: #94a3b8; cursor: pointer; flex: 1; }
+        .nav-f.active { color: #34d399; }
+        .nav-f span { font-size: 19px; }
+        .fab-sync-v2 { width: 58px; height: 58px; border-radius: 18px; background: linear-gradient(135deg, #fde047, #f59e0b); color: #0f172a; border: 4px solid #f3f6f5; font-size: 24px; font-weight: 900; display: flex; align-items: center; justify-content: center; margin-top: -32px; box-shadow: 0 8px 18px rgba(245,158,11,0.4); cursor: pointer; }
+    </style>
+</head>
+<body>
+<div class="app-container">
+
+    <!-- ===== الصفحة الرئيسية ===== -->
+    <div class="page active" id="page-home">
+        <div class="hero-v2">
+            <div class="hv2-top">
+                <div class="hv2-user-wrap">
+                    <button class="hv2-icon-btn" onclick="switchPage('more')">☰</button>
+                    <div class="hv2-avatar" id="userAvatarLetter" onclick="switchPage('profile')">م</div>
+                    <div>
+                        <div class="hv2-greet-sub" id="greetTimeText">صباح الخير</div>
+                        <div class="hv2-greet-name" id="greetUserName">مهدي</div>
+                    </div>
+                </div>
+                <button class="hv2-icon-btn" onclick="switchPage('notifications')">🔔<span class="hv2-badge" id="notif-count">0</span></button>
+            </div>
+
+            <div class="hv2-pills-row">
+                <div class="hv2-pill" onclick="syncAllFromSAS4(true)"><span class="hv2-dot"></span><span id="sas-sync-pill">جارٍ مزامنة ساس...</span></div>
+                <div class="hv2-pill">📅 <span id="today-date">اليوم</span></div>
+            </div>
+
+            <div class="hv2-glass">
+                <div class="hv2-income-row">
+                    <div>
+                        <div class="hv2-inc-label">دخل اليوم</div>
+                        <div class="hv2-inc-val" id="today-cash">0 د.ع</div>
+                        <div class="hv2-inc-curr">دينار عراقي</div>
+                    </div>
+                    <div class="hv2-mini-chart">
+                        <div class="hv2-mc-bar"></div>
+                        <div class="hv2-mc-dot"></div><div class="hv2-mc-dot"></div><div class="hv2-mc-dot"></div>
+                        <div class="hv2-mc-dot"></div><div class="hv2-mc-dot"></div><div class="hv2-mc-dot active"></div>
+                    </div>
+                </div>
+                <div class="hv2-stats-3">
+                    <div class="hv2-s3-box"><div class="hv2-s3-num" id="fin-act-count">0</div><div class="hv2-s3-lbl">حالات التفعيل</div></div>
+                    <div class="hv2-s3-box"><div class="hv2-s3-num" id="fin-act-cash">0 د.ع</div><div class="hv2-s3-lbl">من التفعيل</div></div>
+                    <div class="hv2-s3-box"><div class="hv2-s3-num" id="fin-paid-debt">0 د.ع</div><div class="hv2-s3-lbl">من التسديد (<span id="fin-paid-cnt">0</span>)</div></div>
+                </div>
+                <div class="hv2-balance-bar" onclick="syncAllBalances(true)">
+                    <span>💳 الرصيد</span>
+                    <span id="hero-balance">0 د.ع</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- شريط البحث العائم -->
+        <div class="floating-search-row">
+            <div class="fs-input-wrap" onclick="openUserSearch()">
+                <span style="color:#0f172a;font-size:17px;">🔍</span>
+                <input type="text" placeholder="ابحث عن مشترك لتجديده..." readonly>
+            </div>
+            <button class="fs-add-btn" onclick="switchPage('add-user')" title="مشترك جديد">+</button>
+        </div>
+
+        <!-- عملك اليوم -->
+        <div class="v2-section">
+            <div class="v2-sec-head"><span class="v2-sec-title">عملك اليوم</span></div>
+            <div class="work-grid-4">
+                <div class="wk-card" onclick="openUsersWithFilter('active')">
+                    <div class="wk-icon blue">↻</div>
+                    <div class="wk-num" id="work-act-count">0</div>
+                    <div class="wk-lbl">تجديد اليوم</div>
+                    <div class="wk-sub blue">تجديد سريع</div>
+                </div>
+                <div class="wk-card" onclick="openUsersWithFilter('expiring')">
+                    <div class="wk-icon orange">⏱</div>
+                    <div class="wk-num" id="expiring-users">0</div>
+                    <div class="wk-lbl">ينتهي قريباً</div>
+                    <div class="wk-sub orange"><span id="exp-today-lbl">0</span> منهم اليوم</div>
+                </div>
+                <div class="wk-card" onclick="switchPage('debts')">
+                    <div class="wk-icon red">💳</div>
+                    <div class="wk-num" id="home-total-debt">0 د.ع</div>
+                    <div class="wk-lbl" id="home-debt-count">ديون على 0</div>
+                    <div class="wk-sub red">ابدأ التحصيل</div>
+                </div>
+                <div class="wk-card" onclick="switchPage('profiles')">
+                    <div class="wk-icon purple">📊</div>
+                    <div class="wk-num" id="home-profit">0</div>
+                    <div class="wk-lbl">ربح الشهر</div>
+                    <div class="wk-sub purple">التقارير الحسابية</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- يحتاج متابعتك الآن -->
+        <div class="v2-section">
+            <div class="v2-card">
+                <div class="v2-sec-head" style="margin-bottom:6px;">
+                    <span class="v2-sec-title" style="font-size:16px;">يحتاج متابعتك الآن</span>
+                    <button class="v2-sec-link" onclick="openUsersWithFilter('expiring')">الكل (<span id="fup-count">0</span>)</button>
+                </div>
+                <div id="followUpList"></div>
+            </div>
+        </div>
+
+        <!-- كل الأدوات -->
+        <div class="v2-section">
+            <div class="v2-card">
+                <div class="v2-sec-head"><span class="v2-sec-title" style="font-size:16px;">كل الأدوات</span></div>
+                <div class="tools-grid">
+                    <div class="tool-item" onclick="switchPage('debts')"><div class="tool-ico" style="background:linear-gradient(135deg,#f43f5e,#e11d48);">💳</div><div class="tool-name">تسديد الديون</div></div>
+                    <div class="tool-item" onclick="switchPage('add-user')"><div class="tool-ico" style="background:linear-gradient(135deg,#10b981,#059669);">➕</div><div class="tool-name">مشترك جديد</div></div>
+                    <div class="tool-item" onclick="switchPage('tasks')"><div class="tool-ico" style="background:linear-gradient(135deg,#3b82f6,#2563eb);">✅</div><div class="tool-name">المهام اليومية</div></div>
+                    <div class="tool-item" onclick="switchPage('wa-templates')"><div class="tool-ico" style="background:linear-gradient(135deg,#f97316,#ea580c);">💬</div><div class="tool-name">الدردشة</div></div>
+                    <div class="tool-item" onclick="switchPage('wa-templates')"><div class="tool-ico" style="background:linear-gradient(135deg,#22c55e,#16a34a);">📱</div><div class="tool-name">واتساب</div></div>
+                    <div class="tool-item" onclick="switchPage('profiles')"><div class="tool-ico" style="background:linear-gradient(135deg,#8b5cf6,#7c3aed);">📊</div><div class="tool-name">التقارير الحسابية</div></div>
+                    <div class="tool-item" onclick="switchPage('live')"><div class="tool-ico" style="background:linear-gradient(135deg,#06b6d4,#0891b2);">📶</div><div class="tool-name">فحص الاتصال</div></div>
+                    <div class="tool-item" onclick="window.open('https://fast.com','_blank')"><div class="tool-ico" style="background:linear-gradient(135deg,#2563eb,#1d4ed8);">⚡</div><div class="tool-name">اختبار السرعة</div></div>
+                    <div class="tool-item" onclick="switchPage('devices')"><div class="tool-ico" style="background:linear-gradient(135deg,#6366f1,#4f46e5);">📡</div><div class="tool-name">قائمة الأجهزة</div></div>
+                    <div class="tool-item" onclick="switchPage('office-settings')"><div class="tool-ico" style="background:linear-gradient(135deg,#059669,#047857);">🎧</div><div class="tool-name">الدعم الفني</div></div>
+                    <div class="tool-item" onclick="switchPage('logs')"><div class="tool-ico" style="background:linear-gradient(135deg,#a855f7,#7e22ce);">🕒</div><div class="tool-name">سجل العمليات</div></div>
+                    <div class="tool-item" onclick="switchPage('settings')"><div class="tool-ico" style="background:linear-gradient(135deg,#475569,#1e293b);">⚙️</div><div class="tool-name">سيرفر ساس</div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- أعلى الديون -->
+        <div class="v2-section">
+            <div class="v2-card" style="background:linear-gradient(180deg,#fff 0%,#fff5f5 100%);border:1px solid #fee2e2;">
+                <div class="v2-sec-head" style="margin-bottom:6px;">
+                    <span class="v2-sec-title" style="font-size:16px;">أعلى الديون</span>
+                    <button class="v2-sec-link" style="color:#dc2626;" onclick="switchPage('debts')">كل الديون</button>
+                </div>
+                <div id="topDebtsList"></div>
+            </div>
+        </div>
+
+        <!-- آخر 7 أيام -->
+        <div class="v2-section">
+            <div class="v2-card">
+                <div class="v2-sec-head" style="margin-bottom:4px;">
+                    <span class="v2-sec-title" style="font-size:16px;">آخر 7 أيام</span>
+                    <button class="v2-sec-link" style="color:#7c3aed;" onclick="switchPage('profiles')">التقارير</button>
+                </div>
+                <div class="chart-7-legend">
+                    <span><i class="c7-dot" style="background:#059669;"></i>الدخل</span>
+                    <span><i class="c7-dot" style="background:#7c3aed;"></i>الربح</span>
+                </div>
+                <div class="chart-7-bars" id="chart7Bars">
+                    <div class="c7-col"><div class="c7-pair"><div class="c7-bar inc" style="height:60px;"></div><div class="c7-bar prof" style="height:45px;"></div></div><span class="c7-day">اثنين</span></div>
+                    <div class="c7-col"><div class="c7-pair"><div class="c7-bar inc" style="height:8px;"></div><div class="c7-bar prof" style="height:8px;"></div></div><span class="c7-day">ثلاثاء</span></div>
+                    <div class="c7-col"><div class="c7-pair"><div class="c7-bar inc" style="height:10px;"></div><div class="c7-bar prof" style="height:38px;"></div></div><span class="c7-day">أربعاء</span></div>
+                    <div class="c7-col"><div class="c7-pair"><div class="c7-bar inc" style="height:10px;"></div><div class="c7-bar prof" style="height:88px;"></div></div><span class="c7-day">خميس</span></div>
+                    <div class="c7-col"><div class="c7-pair"><div class="c7-bar inc" style="height:8px;"></div><div class="c7-bar prof" style="height:8px;"></div></div><span class="c7-day">جمعة</span></div>
+                    <div class="c7-col"><div class="c7-pair"><div class="c7-bar inc" style="height:8px;"></div><div class="c7-bar prof" style="height:72px;"></div></div><span class="c7-day">سبت</span></div>
+                    <div class="c7-col"><div class="c7-pair"><div class="c7-bar inc" style="height:6px;background:#fbbf24;"></div><div class="c7-bar prof" style="height:6px;"></div></div><span class="c7-day" style="color:#0f172a;font-weight:900;">اليوم</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- بيانات ساس -->
+        <div class="v2-section">
+            <div class="sas-dark-card">
+                <div class="sd-head">
+                    <span class="sd-title">بيانات ساس</span>
+                    <span class="sd-live" onclick="syncAllFromSAS4(true)" style="cursor:pointer;"><i class="hv2-dot"></i> جلب مباشر</span>
+                </div>
+                <div class="sd-grid-6">
+                    <div class="sd-box" onclick="openUsersWithFilter('online')"><div class="sd-num green" id="sas-online-num">0</div><div class="sd-lbl">أونلاين</div></div>
+                    <div class="sd-box" onclick="openUsersWithFilter('active')"><div class="sd-num" id="active-users">0</div><div class="sd-lbl">الفعّالون</div></div>
+                    <div class="sd-box" onclick="openUsersWithFilter('all')"><div class="sd-num" id="total-users">0</div><div class="sd-lbl">كل المشتركين</div></div>
+                    <div class="sd-box" onclick="openUsersWithFilter('expired')"><div class="sd-num red" id="expired-users">0</div><div class="sd-lbl">المنتهون</div></div>
+                    <div class="sd-box" onclick="openUsersWithFilter('today')"><div class="sd-num amber" id="sas-exp-today">0</div><div class="sd-lbl">ينتهون اليوم</div></div>
+                    <div class="sd-box" onclick="switchPage('debts')"><div class="sd-num amber" id="sas-debt-num">0</div><div class="sd-lbl">الديون المستحقة</div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- آخر المشتركين -->
+        <div class="v2-section">
+            <div class="v2-card">
+                <div class="v2-sec-head" style="margin-bottom:6px;">
+                    <span class="v2-sec-title" style="font-size:16px;">آخر المشتركين</span>
+                    <button class="v2-sec-link" onclick="switchPage('users')">عرض الكل</button>
+                </div>
+                <div id="latestUsersList"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- صفحة المشتركين -->
+    <div class="page" id="page-users">
+        <div class="sub-header"><h2>المشتركين</h2><button class="sync-pill" onclick="switchPage('add-user')">+ مشترك جديد</button></div>
+        <div class="search-bar"><input type="text" id="searchInput" placeholder="ابحث بالاسم، اليوزر، الآيبي أو الرقم..." oninput="renderUsers()"><button class="btn-sm btn-del" onclick="clearSearch()">✕</button></div>
+        <div class="filter-chips" id="userFilterChips">
+            <button class="f-chip active" data-f="all" onclick="setFilter('all',this)">الكل (<span id="cnt-all">0</span>)</button>
+            <button class="f-chip" data-f="active" onclick="setFilter('active',this)">فعّال (<span id="cnt-active">0</span>)</button>
+            <button class="f-chip" data-f="online" onclick="setFilter('online',this)">متصل (<span id="cnt-online">0</span>)</button>
+            <button class="f-chip" data-f="expiring" onclick="setFilter('expiring',this)">قريب (<span id="cnt-expiring">0</span>)</button>
+            <button class="f-chip" data-f="today" onclick="setFilter('today',this)">اليوم (<span id="cnt-today">0</span>)</button>
+            <button class="f-chip" data-f="expired" onclick="setFilter('expired',this)">منتهي (<span id="cnt-expired">0</span>)</button>
+            <button class="f-chip" data-f="debt" onclick="setFilter('debt',this)">عليه دين (<span id="cnt-debt">0</span>)</button>
+        </div>
+        <div class="toolbar-row">
+            <span id="shownUsersCount">0 مشترك</span>
+            <div style="display:flex;gap:6px;align-items:center;">
+                <button class="vt-btn" id="sortBtn" onclick="toggleSortMode()">ترتيب: الاسم ↑</button>
+                <div class="view-toggle">
+                    <button class="vt-btn active" id="vt-cards" onclick="setUsersView('cards')">بطاقات</button>
+                    <button class="vt-btn" id="vt-compact" onclick="setUsersView('compact')">مدمج</button>
+                </div>
+            </div>
+        </div>
+        <div class="users-list" id="usersList"></div>
+    </div>
+
+    <!-- صفحة إضافة مشترك -->
+    <div class="page" id="page-add-user">
+        <div class="sub-header"><button class="back-btn" onclick="switchPage('home')">→</button><h2>إضافة مشترك جديد</h2><span></span></div>
+        <div class="section">
+            <form class="card-box" id="addUserForm" onsubmit="addNewUser(event)">
+                <div class="form-group"><label>الاسم الكامل</label><input type="text" id="newName" required></div>
+                <div class="form-group"><label>اليوزر (Username)</label><input type="text" id="newUser" required></div>
+                <div class="form-group"><label>كلمة السر</label><input type="text" id="newPass" value="1234"></div>
+                <div class="form-group"><label>رقم الموبايل (واتساب)</label><input type="tel" id="newPhone" placeholder="0780..."></div>
+                <div class="form-group"><label>الباقة</label><select id="newProfile" onchange="autoFillPrice()"></select></div>
+                <div class="form-group"><label>سعر البيع (د.ع)</label><input type="number" id="newPrice" value="30000"></div>
+                <div class="form-group"><label>دين مبدئي (د.ع)</label><input type="number" id="newDebt" value="0"></div>
+                <div class="form-group"><label>الآيبي (اختياري)</label><input type="text" id="newIp" placeholder="10.10.30.x"></div>
+                <div class="form-group"><label>تاريخ الانتهاء</label><input type="date" id="newExpiry"></div>
+                <div id="addUserStatus" style="display:none;font-size:12px;color:#065f46;margin-bottom:8px;font-weight:700;"></div>
+                <button type="submit" class="submit-btn" id="addUserBtn">حفظ وإرسال إلى SAS4</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- صفحة الديون -->
+    <div class="page" id="page-debts">
+        <div class="sub-header"><button class="back-btn" onclick="switchPage('home')">→</button><h2>قسم الديون</h2><span id="total-debt-val" style="font-size:13px;font-weight:800;color:#fbbf24;">0 د.ع</span></div>
+        <div class="search-bar"><input type="text" id="debtSearchInput" placeholder="ابحث عن مشترك مديون..." oninput="renderDebts()"></div>
+        <div class="filter-chips debt-sort-row">
+            <button class="d-sort-btn active" onclick="setDebtSort('highest',this)">الأعلى ديناً</button>
+            <button class="d-sort-btn" onclick="setDebtSort('lowest',this)">الأقل ديناً</button>
+            <button class="d-sort-btn" onclick="setDebtSort('oldest',this)">الأقدم تاريخاً</button>
+        </div>
+        <div class="users-list" id="debtsList"></div>
+    </div>
+
+    <!-- صفحة الأجهزة -->
+    <div class="page" id="page-devices">
+        <div class="sub-header"><button class="back-btn" onclick="switchPage('home')">→</button><h2>الأجهزة والراوترات</h2><button class="sync-pill" onclick="switchPage('live')">الفحص المباشر</button></div>
+        <div class="section">
+            <form class="card-box" id="addDeviceForm" onsubmit="addDevice(event)">
+                <div class="form-group"><label>اسم الجهاز</label><input type="text" id="devName" required placeholder="مثال: سكتور 1"></div>
+                <div class="price-row">
+                    <select id="devType" style="flex:1;padding:8px;border-radius:9px;border:1px solid #d1d5db;"><option>مايكروتك</option><option>سكتور</option><option>ميموزا</option><option>نانو</option></select>
+                    <select id="devProto" style="width:90px;padding:8px;border-radius:9px;border:1px solid #d1d5db;"><option>http</option><option>https</option></select>
+                </div>
+                <div class="form-group"><label>IP الجهاز</label><input type="text" id="devIp" required placeholder="10.10.30.17"></div>
+                <div class="form-group"><label>ملاحظة</label><input type="text" id="devNote"></div>
+                <button type="submit" class="submit-btn">إضافة الجهاز</button>
+            </form>
+        </div>
+        <div class="filter-chips">
+            <button class="filter-btn active" onclick="setDeviceFilter('all',this)">أجهزة البرج</button>
+            <button class="filter-btn" onclick="setDeviceFilter('nanos',this)">نانوات المشتركين</button>
+        </div>
+        <div class="users-list" id="devicesList"></div>
+    </div>
+
+    <!-- صفحة الفحص المباشر -->
+    <div class="page" id="page-live">
+        <div class="sub-header"><button class="back-btn" onclick="switchPage('home')">→</button><h2>الفحص المباشر</h2><button class="sync-pill" id="liveToggleBtn" onclick="toggleLiveMonitor()">⏸️ إيقاف</button></div>
+        <div class="section">
+            <div class="work-grid-4" style="grid-template-columns:repeat(3,1fr);">
+                <div class="wk-card" style="padding:12px;"><div class="wk-lbl">الكل</div><div class="wk-num" id="live-total">0</div></div>
+                <div class="wk-card" style="padding:12px;"><div class="wk-lbl" style="color:#059669;">شغّال</div><div class="wk-num" style="color:#059669;" id="live-up">0</div></div>
+                <div class="wk-card" style="padding:12px;"><div class="wk-lbl" style="color:#dc2626;">طافي</div><div class="wk-num" style="color:#dc2626;" id="live-down">0</div></div>
+            </div>
+            <div id="liveLastCheck" style="font-size:11px;color:#6b7280;margin:8px 0;"></div>
+        </div>
+        <div class="filter-chips">
+            <button class="filter-btn active" onclick="setLiveFilter('tower',this)">البرج</button>
+            <button class="filter-btn" onclick="setLiveFilter('nanos',this)">النانوات</button>
+            <button class="filter-btn" onclick="setLiveFilter('down',this)">الطافي فقط</button>
+        </div>
+        <div class="users-list" id="liveList"></div>
+    </div>
+
+    <!-- صفحة الباقات والأرباح -->
+    <div class="page" id="page-profiles">
+        <div class="sub-header"><button class="back-btn" onclick="switchPage('home')">→</button><h2>الباقات والأرباح</h2><span id="profiles-profit-val" style="font-size:13px;color:#fbbf24;font-weight:800;">0 د.ع</span></div>
+        <div class="section"><button class="submit-btn" onclick="syncProfilesFromSAS4(true)" style="margin-bottom:10px;">↻ سحب الباقات من SAS4</button></div>
+        <div class="users-list" id="profilesList"></div>
+    </div>
+
+    <!-- صفحة المهام -->
+    <div class="page" id="page-tasks">
+        <div class="sub-header"><button class="back-btn" onclick="switchPage('home')">→</button><h2>المهام اليومية</h2><span></span></div>
+        <div class="search-bar"><input type="text" id="newTaskInput" placeholder="اكتب مهمة جديدة..."><button class="btn-renew" onclick="addTask()">إضافة</button></div>
+        <div class="users-list" id="tasksList"></div>
+    </div>
+
+    <!-- صفحة الإشعارات -->
+    <div class="page" id="page-notifications">
+        <div class="sub-header"><button class="back-btn" onclick="switchPage('home')">→</button><h2>الإشعارات</h2><span></span></div>
+        <div class="filter-chips notif-tabs">
+            <button class="n-tab active" onclick="setNotifTab('all',this)">الكل</button>
+            <button class="n-tab" onclick="setNotifTab('expirations',this)">الانتهاءات</button>
+            <button class="n-tab" onclick="setNotifTab('activations',this)">التفعيلات</button>
+        </div>
+        <div id="notificationsList"></div>
+    </div>
+
+    <!-- صفحة سجل العمليات -->
+    <div class="page" id="page-logs">
+        <div class="sub-header"><button class="back-btn" onclick="switchPage('home')">→</button><h2>سجل العمليات</h2><button class="sync-pill" style="background:#dc2626;" onclick="clearLogs()">مسح</button></div>
+        <div class="search-bar"><input type="text" id="logSearchInput" placeholder="ابحث في السجل..." oninput="renderLogs()"></div>
+        <div class="users-list" id="logsList"></div>
+    </div>
+
+    <!-- صفحة قوالب واتساب -->
+    <div class="page" id="page-wa-templates">
+        <div class="sub-header"><button class="back-btn" onclick="switchPage('home')">→</button><h2>قوالب واتساب</h2><span></span></div>
+        <div class="section">
+            <div class="card-box">
+                <div class="form-group"><label>رسالة التجديد</label><textarea id="tplRenew" rows="3"></textarea></div>
+                <div class="form-group"><label>رسالة إضافة دين</label><textarea id="tplAddDebt" rows="3"></textarea></div>
+                <div class="form-group"><label>رسالة تسديد دين</label><textarea id="tplPayDebt" rows="3"></textarea></div>
+                <div class="form-group"><label>رسالة تذكير</label><textarea id="tplReminder" rows="3"></textarea></div>
+                <button class="submit-btn" onclick="saveWaTemplates()">💾 حفظ القوالب</button>
+                <button class="btn-sm btn-del" style="width:100%;max-width:none;margin-top:8px;" onclick="resetWaTemplates()">استعادة الافتراضي</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- صفحة إعدادات السيرفر -->
+    <div class="page" id="page-settings">
+        <div class="sub-header"><button class="back-btn" onclick="switchPage('home')">→</button><h2>سيرفرات SAS4</h2><span></span></div>
+        <div class="section">
+            <div class="card-box">
+                <div id="sasStatus" style="font-size:12px;color:#065f46;font-weight:700;margin-bottom:8px;">غير متصل</div>
+                <div class="form-group"><label>اسم السيرفر</label><input type="text" id="sasNameInput" placeholder="مثال: سيرفر الزاب"></div>
+                <div class="form-group"><label>رابط الساس</label><input type="text" id="sasUrlInput" placeholder="http://ip/admin/api/index.php/api"></div>
+                <div class="form-group"><label>يوزر المدير</label><input type="text" id="sasUserInput"></div>
+                <div class="form-group"><label>كلمة السر</label><input type="password" id="sasPassInput"></div>
+                <button class="submit-btn" onclick="addAndLoginServer()">إضافة وتسجيل الدخول</button>
+            </div>
+        </div>
+        <div class="users-list" id="serversList"></div>
+    </div>
+
+    <!-- صفحة إعدادات المكتب -->
+    <div class="page" id="page-office-settings">
+        <div class="sub-header"><button class="back-btn" onclick="switchPage('home')">→</button><h2>إعدادات المكتب</h2><span></span></div>
+        <div class="section">
+            <div class="card-box">
+                <div class="form-group"><label>اسم المكتب</label><input type="text" id="officeName"></div>
+                <div class="form-group"><label>رقم الهاتف</label><input type="tel" id="officePhone"></div>
+                <div class="form-group"><label>العنوان</label><input type="text" id="officeAddress"></div>
+                <div class="form-group"><label>رقم الماستر كارد</label><input type="text" id="officeMasterCard"></div>
+                <div class="form-group"><label>شعار المكتب</label><input type="file" accept="image/*" onchange="handleOfficeImg(event,'logo')"><img id="officeLogoPreview" class="img-preview"></div>
+                <div class="form-group"><label>باركود الماستر (QR)</label><input type="file" accept="image/*" onchange="handleOfficeImg(event,'qr')"><img id="officeQrPreview" class="img-preview"></div>
+                <button class="submit-btn" onclick="saveOfficeSettings()">💾 حفظ الإعدادات</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- صفحة الملف الشخصي -->
+    <div class="page" id="page-profile">
+        <div class="sub-header"><button class="back-btn" onclick="switchPage('home')">→</button><h2>الملف الشخصي</h2><span></span></div>
+        <div class="section">
+            <div class="card-box">
+                <div class="form-group"><label>الاسم</label><input type="text" id="profName"></div>
+                <div class="form-group"><label>رقم الموبايل</label><input type="tel" id="profPhone"></div>
+                <button class="submit-btn" onclick="saveProfileInfo()">حفظ البيانات</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- صفحة المزيد -->
+    <div class="page" id="page-more">
+        <div class="sub-header"><h2>المزيد والأدوات</h2><span></span></div>
+        <div class="section">
+            <div class="card-box" style="display:flex;align-items:center;gap:12px;" onclick="switchPage('profile')">
+                <div class="hv2-avatar" id="moreAvatar">م</div>
+                <div><div style="font-weight:800;" id="moreUserName">مهدي</div><div style="font-size:12px;color:#6b7280;">تعديل الاسم ورقم الهاتف</div></div>
+            </div>
+            <div class="form-group"><input type="text" id="moreSearchInput" placeholder="ابحث في الأدوات..." oninput="filterMoreTools()"></div>
+            <div class="more-item" onclick="switchPage('settings')"><span>🌐 سيرفرات SAS4</span><span>←</span></div>
+            <div class="more-item" onclick="switchPage('devices')"><span>📡 الأجهزة والراوترات</span><span>←</span></div>
+            <div class="more-item" onclick="switchPage('live')"><span>📶 الفحص المباشر للأجهزة</span><span>←</span></div>
+            <div class="more-item" onclick="switchPage('profiles')"><span>📦 الباقات والأرباح</span><span>←</span></div>
+            <div class="more-item" onclick="switchPage('debts')"><span>💸 قسم الديون</span><span>←</span></div>
+            <div class="more-item" onclick="switchPage('wa-templates')"><span>💬 قوالب رسائل واتساب</span><span>←</span></div>
+            <div class="more-item" onclick="switchPage('office-settings')"><span>🏢 إعدادات المكتب وباركود الماستر</span><span>←</span></div>
+            <div class="more-item" onclick="switchPage('tasks')"><span>✅ المهام اليومية</span><span>←</span></div>
+            <div class="more-item" onclick="switchPage('logs')"><span>📜 سجل العمليات</span><span>←</span></div>
+            <div class="more-item" onclick="resetTodayCash()"><span>🧹 تصفير اليومية</span><span>←</span></div>
+            <div class="more-item" onclick="exportBackup()"><span>⬇️ تصدير نسخة احتياطية</span><span>←</span></div>
+            <div class="more-item" onclick="document.getElementById('importFile').click()"><span>⬆️ استعادة نسخة احتياطية</span><span>←</span><input type="file" id="importFile" style="display:none;" accept=".json" onchange="importBackup(event)"></div>
+        </div>
+    </div>
+
+    <!-- الشريط السفلي العائم -->
+    <div class="bottom-nav-float">
+        <button class="nav-f active" id="nav-home" onclick="switchPage('home')"><span>🏠</span>الرئيسية</button>
+        <button class="nav-f" id="nav-users" onclick="switchPage('users')"><span>👥</span>المشتركين</button>
+        <button class="fab-sync-v2" onclick="syncAllFromSAS4(true)" title="مزامنة SAS4">↻</button>
+        <button class="nav-f" id="nav-debts" onclick="switchPage('debts')"><span>🏪</span>المتجر</button>
+        <button class="nav-f" id="nav-more" onclick="switchPage('more')"><span>⊞</span>المزيد</button>
+    </div>
+</div>
+<script>
+    /* ===== 1. مزامنة الرصيد مع كشف الرد الحقيقي من الساس ===== */
+async function fetchServerBalance(srv, debug = false) {
+    if (!srv || !srv.token) return false;
+    const endpoints = [
+        { ep: '/auth', method: 'GET' },
+        { ep: '/manager/info', method: 'GET' },
+        { ep: '/manager/me', method: 'GET' },
+        { ep: '/dashboard', method: 'GET' },
+        { ep: '/dashboard', method: 'POST' }
+    ];
+    let log = [];
+    for (const item of endpoints) {
+        try {
+            const opts = {
+                method: item.method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${srv.token}`
+                }
+            };
+            if (item.method === 'POST') opts.body = JSON.stringify({ payload: encryptPayload({}) });
+            const res = await fetch(`${srv.url}${item.ep}`, opts);
+            const txt = await res.text();
+            log.push(`${item.method} ${item.ep} -> ${res.status}: ${txt.substring(0, 120)}`);
+            if (!res.ok) continue;
+            const data = JSON.parse(txt);
+            const obj = data.user || data.manager || data.data || data;
+            if (obj && (obj.balance !== undefined || obj.credit !== undefined || obj.wallet !== undefined)) {
+                srv.balance = Number(obj.balance ?? obj.credit ?? obj.wallet ?? 0);
+                srv.points = Number(obj.points ?? obj.reward_points ?? 0);
+                return true;
+            }
+        } catch (e) {
+            log.push(`${item.method} ${item.ep} -> ERROR: ${e.message}`);
+        }
+    }
+    if (debug) alert('تقرير فحص الرصيد من الساس:\n\n' + log.join('\n\n'));
+    return false;
+}
+
+/* عدّل هذه الدالة أيضاً لتشغيل التقرير عند الضغط على شريط الرصيد */
+async function syncAllBalances(showAlert = false) {
+    if (!sasServers.length) {
+        if (showAlert) { switchPage('settings'); alert('أضف سيرفر SAS4 أولاً.'); }
+        return;
+    }
+    let ok = false;
+    for (const s of sasServers) {
+        if (await fetchServerBalance(s, showAlert)) ok = true;
+    }
+    saveData(); updateDashboard(); renderServersList();
+    if (showAlert && ok) alert('✅ تم تحديث الرصيد بنجاح!');
+}
+
+/* ===== 2. إضافة اليوزر مع كشف خطأ الساس الحقيقي ===== */
+async function addNewUser(e) {
+    e.preventDefault();
+    const statusEl = document.getElementById('addUserStatus');
+    const btn = document.getElementById('addUserBtn');
+
+    const fullName = document.getElementById('newName').value.trim();
+    const parts = fullName.split(/\s+/);
+    const username = document.getElementById('newUser').value.trim();
+    const password = document.getElementById('newPass').value.trim() || '1234';
+    const ip = document.getElementById('newIp').value.trim();
+    const phone = normalizeIraqPhone(document.getElementById('newPhone').value.trim());
+    const profileParts = (document.getElementById('newProfile').value || 'star1|30000|1').split('|');
+    const profileName = profileParts[0] || 'star1';
+    const profileId = Number(profileParts[2] || 1);
+    const sellPrice = Number(document.getElementById('newPrice').value) || 30000;
+    const debt = Number(document.getElementById('newDebt').value) || 0;
+    const expiry = document.getElementById('newExpiry').value;
+
+    const srv = getActiveServer();
+    if (!srv || !srv.token) {
+        alert('⚠️ لا يوجد سيرفر SAS4 متصل! اربط السيرفر من الإعدادات أولاً.');
+        return switchPage('settings');
+    }
+
+    statusEl.style.display = 'block';
+    statusEl.innerText = 'جاري إرسال المشترك إلى SAS4...';
+    btn.disabled = true;
+
+    const payload = {
+        username,
+        password,
+        confirm_password: password,
+        firstname: parts[0] || fullName,
+        lastname: parts.slice(1).join(' ') || '',
+        phone,
+        profile_id: profileId,
+        enabled: 1
+    };
+    if (expiry) payload.expiration = `${expiry} 23:59:59`;
+    if (ip) payload.static_ip = ip;
+
+    try {
+        const res = await sasRequest('/user', payload, 'POST');
+        customPhones[username] = phone;
+        subscribers.unshift({
+            id: (res.data && res.data.id) ? res.data.id : ('tmp_' + Date.now()),
+            name: fullName, user: username, ip, phone,
+            profile: profileName, price: sellPrice,
+            costPrice: getProfilePrices(profileName).cost,
+            debt, subDate: getTodayISO(), status: 'active',
+            expiry, online: false, dl: 0, ul: 0, localOnly: false
+        });
+        saveData();
+        await syncUsersFromSAS4(false);
+        await syncAllBalances(false);
+        document.getElementById('addUserForm').reset();
+        statusEl.style.display = 'none';
+        addLog('إضافة مشترك', `تمت إضافة ${fullName} (${username}) داخل SAS4`);
+        alert('✅ تمت إضافة المشترك في الساس والتطبيق بنجاح!');
+        switchPage('users');
+    } catch (err) {
+        statusEl.innerText = '❌ رفض الساس الإضافة';
+        alert('❌ لم يتم الإضافة في SAS4!\n\nتفاصيل الرد:\n' + err.message + '\n\nتأكد من:\n1. سحب الباقات من صفحة الباقات أولاً (حتى يكون profile_id صحيحاً).\n2. أن اليوزر غير مكرر في الساس.\n3. أن رابط الساس متصل ولا يوجد حظر CORS.');
+    } finally {
+        btn.disabled = false;
+    }
+}
+    const SAS4_AES_KEY = 'abcdefghijuklmno0123456789012345';
+
+    const DEFAULT_WA_TEMPLATES = {
+        renew: "مرحباً {name}\nتم تجديد اشتراكك في شبكة وكيل نت ✅\n📦 الباقة: {profile}\n📅 تاريخ الاشتراك: {subDate}\n⏳ تاريخ الانتهاء: {expiry}\n💰 الدين الحالي: {debt} د.ع",
+        add_debt: "مرحباً {name}\nنود إعلامك بإضافة دين على حسابك في وكيل نت:\n📦 الباقة: {profile}\n💵 إجمالي الدين المطلوب: {debt} د.ع",
+        pay_debt: "مرحباً {name}\nتم استلام دفعة تسديد بنجاح ✅\n💵 المبلغ الواصل: {paid} د.ع\n📉 المتبقي: {debt} د.ع",
+        reminder: "مرحباً {name}\nنود تذكيرك بأن اشتراكك ({profile}) سينتهي بتاريخ {expiry}.\nيرجى التجديد لضمان استمرار الخدمة."
+    };
+
+    let subscribers = [], profiles = [{ id: 1, name: "star1", costPrice: 20000, sellPrice: 30000 }];
+    let devices = [{ id: 1, name: "MikroTik", type: "مايكروتك", proto: "http", ip: "10.10.30.17", note: "الراوتر الرئيسي" }];
+    let tasks = [], customPhones = {}, activityLogs = [], appNotifications = [];
+    let currentUser = { name: 'مهدي', phone: '07802406325' };
+    let waTemplates = { ...DEFAULT_WA_TEMPLATES };
+    let officeSettings = { name: '', phone: '', address: '', masterCard: '', logo: '', qr: '' };
+    let todayCash = 0, todayProfit = 0, todayActCount = 0, todayActCash = 0, todayDebtCount = 0, todayPaidDebt = 0;
+    let sasServers = [], activeServerId = null;
+
+    try {
+        subscribers = JSON.parse(localStorage.getItem('wn_subscribers')) || [];
+        profiles = JSON.parse(localStorage.getItem('wn_profiles')) || profiles;
+        devices = JSON.parse(localStorage.getItem('wn_devices')) || devices;
+        tasks = JSON.parse(localStorage.getItem('wn_tasks')) || [];
+        customPhones = JSON.parse(localStorage.getItem('wn_customPhones')) || {};
+        activityLogs = JSON.parse(localStorage.getItem('wn_activityLogs')) || [];
+        appNotifications = JSON.parse(localStorage.getItem('wn_appNotifications')) || [];
+        const savedUser = JSON.parse(localStorage.getItem('wn_currentUser'));
+        if (savedUser && savedUser.name) currentUser = savedUser;
+        const savedTpl = JSON.parse(localStorage.getItem('wn_waTemplates'));
+        if (savedTpl) waTemplates = { ...DEFAULT_WA_TEMPLATES, ...savedTpl };
+        const savedOff = JSON.parse(localStorage.getItem('wn_officeSettings'));
+        if (savedOff) officeSettings = { ...officeSettings, ...savedOff };
+        todayCash = Number(localStorage.getItem('wn_todayCash')) || 0;
+        todayProfit = Number(localStorage.getItem('wn_todayProfit')) || 0;
+        todayActCount = Number(localStorage.getItem('wn_todayActCount')) || 0;
+        todayActCash = Number(localStorage.getItem('wn_todayActCash')) || 0;
+        todayDebtCount = Number(localStorage.getItem('wn_todayDebtCount')) || 0;
+        todayPaidDebt = Number(localStorage.getItem('wn_todayPaidDebt')) || 0;
+        sasServers = JSON.parse(localStorage.getItem('wn_sasServers')) || [];
+        activeServerId = localStorage.getItem('wn_activeServerId') || null;
+    } catch (e) {}
+
+    let currentFilter = 'all', currentDeviceFilter = 'all', currentLiveFilter = 'tower', currentNotifTab = 'all';
+    let userSortBy = 'name', userSortDir = 1, usersViewMode = 'cards', currentDebtSort = 'highest';
+    let liveResults = {}, liveTimer = null, liveRunning = true;
+
+    function getActiveServer() { return sasServers.find(s => s.id === activeServerId) || sasServers[0] || null; }
+    function getTodayISO() { return new Date().toISOString().substring(0, 10); }
+    function getTimeStr() { return new Date().toLocaleTimeString('ar-IQ', { hour: 'numeric', minute: '2-digit' }); }
+    function formatShortMoney(n) {
+        const v = Number(n) || 0;
+        if (v >= 1000 && v % 1000 === 0) return (v / 1000) + ' ألف';
+        return v.toLocaleString();
+    }
+    function normalizeIraqPhone(p) {
+        let s = String(p || '').replace(/\D/g, '');
+        if (s.startsWith('07')) s = '964' + s.substring(1);
+        else if (s.startsWith('7')) s = '964' + s;
+        return s;
+    }
+    function normalizeSasUrl(raw) {
+        let s = String(raw || '').trim().replace(/\/+$/, '');
+        if (!s) return '';
+        if (!/^https?:\/\//i.test(s)) s = 'http://' + s;
+        if (!s.includes('/api')) s += '/admin/api/index.php/api';
+        return s;
+    }
+    function saveData() {
+        try {
+            localStorage.setItem('wn_subscribers', JSON.stringify(subscribers));
+            localStorage.setItem('wn_profiles', JSON.stringify(profiles));
+            localStorage.setItem('wn_devices', JSON.stringify(devices));
+            localStorage.setItem('wn_tasks', JSON.stringify(tasks));
+            localStorage.setItem('wn_customPhones', JSON.stringify(customPhones));
+            localStorage.setItem('wn_activityLogs', JSON.stringify(activityLogs));
+            localStorage.setItem('wn_appNotifications', JSON.stringify(appNotifications));
+            localStorage.setItem('wn_currentUser', JSON.stringify(currentUser));
+            localStorage.setItem('wn_waTemplates', JSON.stringify(waTemplates));
+            localStorage.setItem('wn_officeSettings', JSON.stringify(officeSettings));
+            localStorage.setItem('wn_todayCash', String(todayCash));
+            localStorage.setItem('wn_todayProfit', String(todayProfit));
+            localStorage.setItem('wn_todayActCount', String(todayActCount));
+            localStorage.setItem('wn_todayActCash', String(todayActCash));
+            localStorage.setItem('wn_todayDebtCount', String(todayDebtCount));
+            localStorage.setItem('wn_todayPaidDebt', String(todayPaidDebt));
+            localStorage.setItem('wn_sasServers', JSON.stringify(sasServers));
+            localStorage.setItem('wn_activeServerId', activeServerId || '');
+        } catch (e) {}
+    }
+
+    function updateGreeting() {
+        const h = new Date().getHours();
+        document.getElementById('greetTimeText').innerText = (h >= 5 && h < 12) ? 'صباح الخير' : 'مساء الخير';
+        const nm = currentUser && currentUser.name ? currentUser.name : 'مهدي';
+        document.getElementById('greetUserName').innerText = nm;
+        document.getElementById('userAvatarLetter').innerText = nm.trim().charAt(0) || 'م';
+        const mn = document.getElementById('moreUserName'), ma = document.getElementById('moreAvatar');
+        if (mn) mn.innerText = nm;
+        if (ma) ma.innerText = nm.trim().charAt(0) || 'م';
+    }
+    function setTodayDate() {
+        const d = new Date();
+        const months = ['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'];
+        document.getElementById('today-date').innerText = `اليوم، ${d.getDate()} ${months[d.getMonth()]}`;
+    }
+
+    function loadProfileUI() { document.getElementById('profName').value = currentUser.name || ''; document.getElementById('profPhone').value = currentUser.phone || ''; }
+    function saveProfileInfo() {
+        const newName = document.getElementById('profName').value.trim();
+        const newPhone = normalizeIraqPhone(document.getElementById('profPhone').value.trim());
+        if (!newName || !newPhone) return alert('⚠️ يرجى إدخال الاسم ورقم الهاتف.');
+        currentUser.name = newName; currentUser.phone = newPhone;
+        saveData(); updateGreeting(); addLog('تحديث الملف الشخصي', `تم تحديث بيانات الحساب: ${newName}`); alert('✅ تم الحفظ!');
+    }
+    function loadOfficeUI() {
+        document.getElementById('officeName').value = officeSettings.name || '';
+        document.getElementById('officePhone').value = officeSettings.phone || '';
+        document.getElementById('officeAddress').value = officeSettings.address || '';
+        document.getElementById('officeMasterCard').value = officeSettings.masterCard || '';
+        const lp = document.getElementById('officeLogoPreview'), qp = document.getElementById('officeQrPreview');
+        if (officeSettings.logo) { lp.src = officeSettings.logo; lp.classList.add('show'); } else lp.classList.remove('show');
+        if (officeSettings.qr) { qp.src = officeSettings.qr; qp.classList.add('show'); } else qp.classList.remove('show');
+    }
+    function handleOfficeImg(event, type) {
+        const file = event.target.files[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = e => { officeSettings[type] = e.target.result; loadOfficeUI(); };
+        reader.readAsDataURL(file);
+    }
+    function saveOfficeSettings() {
+        officeSettings.name = document.getElementById('officeName').value.trim();
+        officeSettings.phone = document.getElementById('officePhone').value.trim();
+        officeSettings.address = document.getElementById('officeAddress').value.trim();
+        officeSettings.masterCard = document.getElementById('officeMasterCard').value.trim();
+        saveData(); addLog('إعدادات المكتب', 'تم تحديث معلومات المكتب.'); alert('✅ تم الحفظ!');
+    }
+
+    function loadWaTemplatesUI() {
+        document.getElementById('tplRenew').value = waTemplates.renew;
+        document.getElementById('tplAddDebt').value = waTemplates.add_debt;
+        document.getElementById('tplPayDebt').value = waTemplates.pay_debt;
+        document.getElementById('tplReminder').value = waTemplates.reminder;
+    }
+    function saveWaTemplates() {
+        waTemplates = {
+            renew: document.getElementById('tplRenew').value, add_debt: document.getElementById('tplAddDebt').value,
+            pay_debt: document.getElementById('tplPayDebt').value, reminder: document.getElementById('tplReminder').value
+        };
+        saveData(); addLog('تعديل قوالب واتساب', 'تم تحديث القوالب.'); alert('✅ تم الحفظ!');
+    }
+    function resetWaTemplates() { if (confirm('استعادة القوالب الافتراضية؟')) { waTemplates = { ...DEFAULT_WA_TEMPLATES }; saveData(); loadWaTemplatesUI(); } }
+    function applyTemplate(tpl, u, paidAmount = 0) {
+        return String(tpl || '').replace(/\{name\}/g, u.name || u.user || '').replace(/\{profile\}/g, u.profile || '').replace(/\{subDate\}/g, u.subDate || getTodayISO()).replace(/\{expiry\}/g, u.expiry || '-').replace(/\{debt\}/g, Number(u.debt || 0).toLocaleString()).replace(/\{paid\}/g, Number(paidAmount || 0).toLocaleString());
+    }
+    function sendWA(phone, text) { const p = normalizeIraqPhone(phone); if (!p) return alert('⚠️ لا يوجد رقم موبايل مسجل.'); window.open(`https://wa.me/${p}?text=${encodeURIComponent(text)}`, '_blank'); }
+    function sendWaMsg(id, type, paidAmount = 0) { const u = subscribers.find(x => String(x.id) === String(id)); if (!u) return; sendWA(u.phone, applyTemplate(waTemplates[type] || DEFAULT_WA_TEMPLATES[type] || DEFAULT_WA_TEMPLATES.renew, u, paidAmount)); }
+
+    function filterMoreTools() { const q = (document.getElementById('moreSearchInput')?.value || '').trim().toLowerCase(); document.querySelectorAll('#page-more .more-item').forEach(el => { el.style.display = !q || el.innerText.toLowerCase().includes(q) ? 'flex' : 'none'; }); }
+    function addLog(title, desc) { activityLogs.unshift({ id: 'log_' + Date.now(), title, desc, date: getTodayISO(), time: getTimeStr() }); if (activityLogs.length > 300) activityLogs = activityLogs.slice(0, 300); saveData(); }
+    function renderLogs() { const q = (document.getElementById('logSearchInput')?.value || '').trim().toLowerCase(); const list = activityLogs.filter(l => !q || l.title.toLowerCase().includes(q) || l.desc.toLowerCase().includes(q)); document.getElementById('logsList').innerHTML = list.length ? list.map(l => `<div class="log-card"><div class="log-top"><span class="log-title">${l.title}</span><span class="log-time">${l.date} • ${l.time}</span></div><div class="log-desc">${l.desc}</div></div>`).join('') : `<div class="user-card" style="text-align:center;color:#6b7280;">لا توجد عمليات مسجلة بعد.</div>`; }
+    function clearLogs() { if (confirm('مسح جميع سجلات العمليات؟')) { activityLogs = []; saveData(); renderLogs(); } }
+    function pushActivationNotif(userName) { appNotifications.unshift({ id: 'n_' + Date.now(), type: 'active', text: `تم تفعيل المشترك ${userName} بنجاح`, date: getTodayISO(), time: getTimeStr() }); if (appNotifications.length > 100) appNotifications = appNotifications.slice(0, 100); saveData(); }
+    function setNotifTab(tab, btn) { currentNotifTab = tab; document.querySelectorAll('.notif-tabs .n-tab').forEach(b => b.classList.remove('active')); btn.classList.add('active'); renderNotifications(); }
+    function formatGroupDate(iso) { const today = getTodayISO(), y = new Date(Date.now() - 86400000).toISOString().substring(0, 10); return iso === today ? 'اليوم' : (iso === y ? 'أمس' : iso.split('-').reverse().join('/')); }
+    function renderNotifications() {
+        const today = getTodayISO(), items = [];
+        if (currentNotifTab === 'all' || currentNotifTab === 'expirations') {
+            subscribers.forEach(u => {
+                if (u.status === 'expiring') items.push({ type: 'expiring', subId: u.id, text: `ينتهي اشتراك ${u.name} قريباً (${u.expiry || '-'})`, date: today, time: getTimeStr() });
+                else if (u.status === 'expired') items.push({ type: 'expired', subId: u.id, text: `انتهى اشتراك ${u.name}`, date: u.expiry || today, time: '' });
+            });
+        }
+        if (currentNotifTab === 'all' || currentNotifTab === 'activations') appNotifications.forEach(n => items.push(n));
+        const groups = {}; items.forEach(it => { const k = it.date || today; if (!groups[k]) groups[k] = []; groups[k].push(it); });
+        const keys = Object.keys(groups).sort((a, b) => b.localeCompare(a));
+        document.getElementById('notificationsList').innerHTML = keys.length ? keys.map(k => `<div class="n-group-title">${formatGroupDate(k)}</div>${groups[k].map(it => `<div class="n-card"><div class="n-right"><div class="n-icon ${it.type}">${it.type === 'active' ? '✓' : (it.type === 'expired' ? '📅' : '🕒')}</div><div><div class="n-text">${it.text}</div>${it.time ? `<div class="n-time">${it.time}</div>` : ''}</div></div>${(it.type === 'expiring' || it.type === 'expired') ? `<button class="n-renew-btn" onclick="renewUser('${it.subId}')">تجديد</button>` : ''}</div>`).join('')}`).join('') : `<div class="user-card" style="margin:14px;text-align:center;color:#6b7280;">لا توجد إشعارات حالياً.</div>`;
+    }
+
+    function setSasStatus(msg) { const el = document.getElementById('sasStatus'); if (el) el.innerText = msg; const p = document.getElementById('sas-sync-pill'); if (p) p.innerText = msg.length > 26 ? msg.substring(0, 26) + '...' : msg; }
+    function encryptPayload(obj) { if (typeof CryptoJS === 'undefined') { alert('تأكد من اتصال الإنترنت.'); throw new Error('CryptoJS'); } return CryptoJS.AES.encrypt(JSON.stringify(obj), SAS4_AES_KEY).toString(); }
+    async function sasRequest(endpoint, bodyObj = null, method = 'POST') {
+        const srv = getActiveServer(); if (!srv || !srv.token) throw new Error('لم يتم تفعيل أي سيرفر SAS4.');
+        const options = { method, headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${srv.token}` } };
+        if (bodyObj !== null && method !== 'GET') options.body = JSON.stringify({ payload: encryptPayload(bodyObj) });
+        const res = await fetch(`${srv.url}${endpoint}`, options), raw = await res.text();
+        let data = {}; try { data = JSON.parse(raw); } catch (e) { data = { raw }; }
+        if (!res.ok || data.error || data.status === 401) throw new Error(`خطأ من الساس (${res.status}): ${JSON.stringify(data)}`);
+        return data;
+    }
+    function getProfilePrices(name) { const p = profiles.find(x => x.name === name); return p ? { cost: Number(p.costPrice) || 0, sell: Number(p.sellPrice) || 0 } : { cost: 0, sell: 30000 }; }
+    function openDeviceIp(ip, proto = 'http') { if (!ip) return alert('لا يوجد آيبي مسجل.'); window.open(`${proto}://${String(ip).trim().replace(/^https?:\/\//i, '')}`, '_blank'); }
+    function copyText(txt) { if (txt) navigator.clipboard?.writeText(txt).then(() => alert(`✅ تم نسخ الآيبي: ${txt}`)).catch(() => prompt('انسخ الآيبي:', txt)); }
+    function openUserSearch() { currentFilter = 'all'; switchPage('users'); setTimeout(() => { document.getElementById('searchInput')?.focus(); }, 100); }
+    function clearSearch() { const i = document.getElementById('searchInput'); if (i) { i.value = ''; i.focus(); } renderUsers(); }
+
+    function editSubPhone(id) { const u = subscribers.find(x => String(x.id) === String(id)); if (!u) return; const np = prompt(`رقم الواتساب لـ (${u.name}):`, u.phone || ''); if (np === null) return; u.phone = normalizeIraqPhone(np.trim()); customPhones[u.user] = u.phone; saveData(); renderDebts(); renderUsers(); addLog('تعديل رقم هاتف', `تم تحديث رقم ${u.name}`); }
+    function addManualDebt(id) { const u = subscribers.find(x => String(x.id) === String(id)); if (!u) return; const amt = Number(prompt(`إضافة دين على (${u.name}):`, u.price || 30000)); if (isNaN(amt) || amt <= 0) return; u.debt = (Number(u.debt) || 0) + amt; u.subDate = u.subDate || getTodayISO(); saveData(); updateDashboard(); renderDebts(); addLog('إضافة دين', `أُضيف ${amt.toLocaleString()} د.ع على ${u.name}`); if (confirm('✅ تمت الإضافة. إرسال واتساب؟')) sendWaMsg(u.id, 'add_debt'); }
+    function payDebt(id) { const u = subscribers.find(x => String(x.id) === String(id)); if (!u || Number(u.debt) <= 0) return; const paid = Number(prompt(`الدين الحالي لـ ${u.name}: ${Number(u.debt).toLocaleString()} د.ع\nالمبلغ المدفوع:`, u.debt)); if (isNaN(paid) || paid <= 0 || paid > Number(u.debt)) return; u.debt = Number(u.debt) - paid; todayCash += paid; todayPaidDebt += paid; todayDebtCount += 1; saveData(); updateDashboard(); renderDebts(); addLog('تسديد دين', `تم استلام ${paid.toLocaleString()} د.ع من ${u.name}`); if (confirm('✅ تم التسديد. إرسال وصل واتساب؟')) sendWaMsg(u.id, 'pay_debt', paid); }
+
+    function updateDashboard() {
+        const todayStr = getTodayISO();
+        const total = subscribers.length, active = subscribers.filter(u => u.status === 'active').length;
+        const expiring = subscribers.filter(u => u.status === 'expiring').length, expired = subscribers.filter(u => u.status === 'expired').length;
+        const expToday = subscribers.filter(u => (u.expiry || '').substring(0, 10) === todayStr).length;
+        const online = subscribers.filter(u => u.online).length;
+        const debtUsers = subscribers.filter(u => Number(u.debt) > 0), totalDebt = debtUsers.reduce((s, u) => s + (Number(u.debt) || 0), 0), srv = getActiveServer();
+
+        document.getElementById('total-users').innerText = total;
+        document.getElementById('active-users').innerText = active;
+        document.getElementById('expiring-users').innerText = expiring;
+        document.getElementById('expired-users').innerText = expired;
+        document.getElementById('notif-count').innerText = expiring + expired;
+        document.getElementById('sas-online-num').innerText = online;
+        document.getElementById('sas-exp-today').innerText = expToday;
+        document.getElementById('exp-today-lbl').innerText = expToday;
+        document.getElementById('sas-debt-num').innerText = formatShortMoney(totalDebt);
+
+        document.getElementById('today-cash').innerText = todayCash.toLocaleString() + ' د.ع';
+        document.getElementById('fin-act-count').innerText = todayActCount;
+        document.getElementById('work-act-count').innerText = todayActCount;
+        document.getElementById('fin-act-cash').innerText = todayActCash.toLocaleString() + ' د.ع';
+        document.getElementById('fin-paid-debt').innerText = todayPaidDebt.toLocaleString() + ' د.ع';
+        document.getElementById('fin-paid-cnt').innerText = todayDebtCount;
+
+        document.getElementById('home-total-debt').innerText = totalDebt.toLocaleString() + ' د.ع';
+        document.getElementById('home-debt-count').innerText = `ديون على ${debtUsers.length}`;
+        document.getElementById('home-profit').innerText = formatShortMoney(todayProfit);
+        document.getElementById('hero-balance').innerText = (srv ? Number(srv.balance || 0) : 0).toLocaleString() + ' د.ع';
+
+        renderFollowUp(); renderTopDebts(); renderLatestUsers();
+    }
+
+    function renderFollowUp() {
+        const box = document.getElementById('followUpList'); if (!box) return;
+        const allFup = subscribers.filter(u => u.status === 'expiring' || u.status === 'expired');
+        document.getElementById('fup-count').innerText = allFup.length;
+        const list = allFup.slice(0, 3);
+        box.innerHTML = list.length ? list.map(u => `
+            <div class="fup-item">
+                <div class="fup-right">
+                    <div class="fup-av">${(u.name || u.user || 'م').charAt(0)}</div>
+                    <div style="min-width:0;">
+                        <div class="fup-name">${u.name}</div>
+                        <div class="fup-sub">${u.expiry || '-'} • ${u.profile}</div>
+                    </div>
+                </div>
+                <div class="fup-actions">
+                    <button class="btn-wa-pill" onclick="sendWaMsg('${u.id}','reminder')">💬</button>
+                    <button class="btn-renew-pill" onclick="renewUser('${u.id}')">جدّد</button>
+                </div>
+            </div>`).join('') : `<div style="text-align:center;color:#64748b;font-size:12.5px;padding:10px;">لا توجد اشتراكات بحاجة لمتابعة ✅</div>`;
+    }
+
+    function renderTopDebts() {
+        const box = document.getElementById('topDebtsList'); if (!box) return;
+        const list = subscribers.filter(u => Number(u.debt) > 0).sort((a, b) => Number(b.debt) - Number(a.debt)).slice(0, 3);
+        box.innerHTML = list.length ? list.map(u => `
+            <div class="top-debt-row">
+                <div class="fup-name">${u.name}</div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <span class="td-amt">${Number(u.debt).toLocaleString()} د.ع</span>
+                    <button class="td-pay-btn" onclick="payDebt('${u.id}')">تسجيل دفعة</button>
+                </div>
+            </div>`).join('') : `<div style="text-align:center;color:#059669;font-size:12.5px;padding:10px;">لا توجد ديون مسجلة حالياً ✅</div>`;
+    }
+
+    function renderLatestUsers() {
+        const list = document.getElementById('latestUsersList'); if (!list) return;
+        list.innerHTML = subscribers.length ? subscribers.slice(0, 4).map(u => `
+            <div class="fup-item" onclick="openUserSearch()">
+                <div class="fup-right">
+                    <div class="fup-av green">${(u.name || u.user || 'م').charAt(0)}</div>
+                    <div style="min-width:0;">
+                        <div class="fup-name">${u.name}</div>
+                        <div class="fup-sub">${u.subDate || '-'} • ${u.profile}</div>
+                    </div>
+                </div>
+                <span class="badge-active-pill">${u.status === 'active' ? 'فعّال' : (u.status === 'expiring' ? 'قريب' : 'منتهي')}</span>
+            </div>`).join('') : `<div style="text-align:center;color:#64748b;font-size:12.5px;padding:10px;">اضغط على الزر الذهبي بالأسفل للمزامنة.</div>`;
+    }
+
+    function setUsersView(mode) { usersViewMode = mode; document.getElementById('vt-cards').classList.toggle('active', mode === 'cards'); document.getElementById('vt-compact').classList.toggle('active', mode === 'compact'); }
+    function toggleSortMode() { userSortBy = userSortBy === 'name' ? 'expiry' : (userSortBy === 'expiry' ? 'debt' : 'name'); document.getElementById('sortBtn').innerText = `ترتيب: ${userSortBy === 'name' ? 'الاسم' : (userSortBy === 'expiry' ? 'الانتهاء' : 'الدين')} ${userSortDir === 1 ? '↑' : '↓'}`; renderUsers(); }
+    function setFilter(f, b) { currentFilter = f; document.querySelectorAll('#userFilterChips .f-chip').forEach(x => x.classList.remove('active')); if (b) b.classList.add('active'); renderUsers(); }
+    function renderUsers() {
+        const todayStr = getTodayISO(), todayMs = new Date(todayStr).getTime();
+        if (document.getElementById('cnt-all')) {
+            document.getElementById('cnt-all').innerText = subscribers.length; document.getElementById('cnt-active').innerText = subscribers.filter(u => u.status === 'active').length;
+            document.getElementById('cnt-online').innerText = subscribers.filter(u => u.online).length; document.getElementById('cnt-expired').innerText = subscribers.filter(u => u.status === 'expired').length;
+            document.getElementById('cnt-expiring').innerText = subscribers.filter(u => u.status === 'expiring').length; document.getElementById('cnt-today').innerText = subscribers.filter(u => (u.expiry || '').substring(0, 10) === todayStr).length;
+            document.getElementById('cnt-debt').innerText = subscribers.filter(u => Number(u.debt) > 0).length;
+        }
+        const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+        let list = subscribers.filter(u => {
+            const expDay = (u.expiry || '').substring(0, 10);
+            return (currentFilter === 'all' || (currentFilter === 'online' && u.online) || (currentFilter === 'today' && expDay === todayStr) || (currentFilter === 'debt' && Number(u.debt) > 0) || u.status === currentFilter) && (!q || (u.name || '').toLowerCase().includes(q) || (u.user || '').toLowerCase().includes(q) || (u.ip || '').toLowerCase().includes(q) || (u.phone || '').toLowerCase().includes(q));
+        });
+        list.sort((a, b) => userSortBy === 'name' ? (a.name || '').localeCompare(b.name || '', 'ar') * userSortDir : (userSortBy === 'expiry' ? ((a.expiry || '').localeCompare(b.expiry || '')) * userSortDir : ((Number(a.debt) || 0) - (Number(b.debt) || 0)) * userSortDir));
+        document.getElementById('shownUsersCount').innerText = `${list.length} مشترك`;
+        document.getElementById('usersList').innerHTML = list.length ? list.map(u => {
+            const expDate = u.expiry ? new Date(u.expiry.substring(0, 10)).getTime() : 0, daysLeft = expDate ? Math.ceil((expDate - todayMs) / 86400000) : 0;
+            const pillText = daysLeft > 0 ? `فعّال • ${daysLeft} يوماً` : (daysLeft === 0 ? 'ينتهي اليوم' : 'منتهي'), pct = Math.max(5, Math.min(100, (daysLeft / 30) * 100));
+            return `<div class="u-card-new"><div class="u-card-head"><div class="u-head-right"><div class="u-avatar-wrap"><div class="u-avatar ${u.status}">${(u.name || u.user || 'م').trim().charAt(0)}</div><span class="u-status-dot ${u.online ? '' : 'off'}"></span></div><div style="min-width:0;"><div class="u-info-title">${u.name}</div><div class="u-info-sub">${u.profile} • ${u.user}</div></div></div><span class="u-days-pill ${u.status}">${pillText}</span></div><div class="u-prog-track"><div class="u-prog-fill ${u.status}" style="width:${u.status === 'expired' ? 100 : pct}%"></div></div><div class="u-meta-bar"><span class="u-online-lbl ${u.online ? 'on' : 'off'}">● ${u.online ? 'متصل' : 'غير متصل'}</span><span>📅 ${u.expiry ? u.expiry.substring(0, 10).split('-').reverse().join('/') : '-'}</span>${u.ip ? `<span class="u-ip-copy" onclick="copyText('${u.ip}')">${u.ip} ⧉</span>` : `<span style="color:#9ca3af;">بدون IP</span>`}</div><div class="u-card-foot"><button class="u-btn-renew" onclick="renewUser('${u.id}')">⚡ تجديد</button><button class="u-btn-more" onclick="document.getElementById('more-${u.id}').classList.toggle('show')">⋯</button></div><div class="u-extra-menu" id="more-${u.id}"><button class="btn-sm btn-open" onclick="openDeviceIp('${u.ip || ''}')">🌐 دخول</button><button class="btn-sm btn-wa" onclick="sendWaMsg('${u.id}', 'renew')">💬 واتساب</button><button class="btn-sm btn-pay" onclick="payDebt('${u.id}')">💸 دين</button></div></div>`;
+        }).join('') : `<div class="user-card" style="text-align:center;color:#6b7280;">لا يوجد مشترك مطابق للبحث.</div>`;
+    }
+
+    function renderServersList() { const list = document.getElementById('serversList'); if (list) list.innerHTML = sasServers.length ? sasServers.map(s => `<div class="user-card" style="${s.id === activeServerId ? 'border:1.5px solid #059669;' : ''}"><div class="user-top"><div class="user-name">${s.name || s.user}</div><span class="badge ${s.id === activeServerId ? 'active' : 'device-type'}">${s.id === activeServerId ? 'النشط' : 'مربوط'}</span></div><div class="user-meta" style="direction:ltr;text-align:right;">${s.url}<br>اليوزر: <b>${s.user}</b> | الرصيد: <b>${(Number(s.balance) || 0).toLocaleString()} د.ع</b></div><div class="user-actions"><button class="btn-sm btn-renew" onclick="setActiveServer('${s.id}', true)">تفعيل ومزامنة</button><button class="btn-sm btn-del" onclick="deleteServer('${s.id}')">🗑️</button></div></div>`).join('') : `<div class="user-card" style="text-align:center;color:#6b7280;">لم تتم إضافة أي سيرفر بعد.</div>`; }
+    function setActiveServer(id, syncNow = false) { activeServerId = id; saveData(); updateDashboard(); renderServersList(); if (syncNow) syncAllFromSAS4(true); }
+    function deleteServer(id) { if (!confirm('حذف هذا السيرفر؟')) return; sasServers = sasServers.filter(s => s.id !== id); if (activeServerId === id) activeServerId = sasServers[0]?.id || null; saveData(); updateDashboard(); renderServersList(); }
+
+    /* ===== مزامنة رصيد الساس المحسّنة ===== */
+    async function fetchServerBalance(srv) {
+        if (!srv || !srv.token) return false;
+        const endpoints = [
+            { ep: '/auth', method: 'GET' },
+            { ep: '/manager/info', method: 'GET' },
+            { ep: '/manager/me', method: 'GET' },
+            { ep: '/dashboard', method: 'GET' },
+            { ep: '/dashboard', method: 'POST' }
+        ];
+        for (const item of endpoints) {
+            try {
+                const opts = {
+                    method: item.method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${srv.token}`
+                    }
+                };
+                if (item.method === 'POST') opts.body = JSON.stringify({ payload: encryptPayload({}) });
+                const res = await fetch(`${srv.url}${item.ep}`, opts);
+                if (!res.ok) continue;
+                const data = await res.json();
+                const obj = data.user || data.manager || data.data || data;
+                if (obj && (obj.balance !== undefined || obj.credit !== undefined || obj.wallet !== undefined)) {
+                    srv.balance = Number(obj.balance ?? obj.credit ?? obj.wallet ?? 0);
+                    srv.points = Number(obj.points ?? obj.reward_points ?? 0);
+                    return true;
+                }
+            } catch (e) {}
+        }
+        return false;
+    }
+
+    async function syncAllBalances(showAlert = false) {
+        if (!sasServers.length) {
+            if (showAlert) { switchPage('settings'); alert('أضف سيرفر SAS4 أولاً.'); }
+            return;
+        }
+        await Promise.all(sasServers.map(s => fetchServerBalance(s)));
+        saveData(); updateDashboard(); renderServersList();
+        if (showAlert) alert('✅ تم تحديث الرصيد!');
+    }
+
+    async function addAndLoginServer() {
+        const name = document.getElementById('sasNameInput').value.trim(), url = normalizeSasUrl(document.getElementById('sasUrlInput').value), user = document.getElementById('sasUserInput').value.trim(), pass = document.getElementById('sasPassInput').value;
+        if (!url || !user || !pass) return alert('أدخل رابط الساس ويوزر المدير وكلمة السر.');
+        setSasStatus('جاري الدخول...');
+        try {
+            const res = await fetch(`${url}/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ payload: encryptPayload({ username: user, password: pass }) }) }), data = await res.json();
+            if (data.token) {
+                const srv = { id: 'srv_' + Date.now(), name: name || user, url, user, pass, token: data.token, balance: 0, points: 0 };
+                sasServers.push(srv); activeServerId = srv.id;
+                await fetchServerBalance(srv);
+                saveData(); updateDashboard(); renderServersList();
+                setSasStatus(`متصل بـ ${srv.name}`); addLog('ربط سيرفر ساس', `تم ربط ${srv.name}`); syncAllFromSAS4(true);
+            } else setSasStatus('فشل الدخول');
+        } catch (e) { setSasStatus('تعذر الاتصال'); }
+    }
+
+    async function syncProfilesFromSAS4(showAlert = false) { try { const data = await sasRequest('/index/profile', { page: 1, count: 100 }, 'POST'), rows = data.data || data.profiles || []; if (Array.isArray(rows) && rows.length) { profiles = rows.map(r => { const ex = profiles.find(p => p.id === r.id || p.name === r.name); return { id: r.id, name: r.name, costPrice: ex ? ex.costPrice : Number(r.price || 0), sellPrice: ex ? ex.sellPrice : Number(r.price || 0) }; }); saveData(); renderProfiles(); populateProfileSelect(); if (showAlert) alert(`✅ تم سحب ${profiles.length} باقة!`); } } catch (e) { if (showAlert) alert('⚠️ تعذر سحب الباقات:\n' + e.message); } }
+    async function syncOnlineFromSAS4() { try { const data = await sasRequest('/index/online', { page: 1, count: 300 }, 'POST'), rows = data.data || data.online || data.users || []; if (!Array.isArray(rows)) return; const map = {}; rows.forEach(o => { const un = o.username || o.user || ''; if (un) map[un] = { ip: o.framedipaddress || o.ip || o.ip_address || '', dl: o.download || o.acctinputoctets || 0, ul: o.upload || o.acctoutputoctets || 0 }; }); subscribers = subscribers.map(u => map[u.user] ? { ...u, online: true, ip: map[u.user].ip || u.ip, dl: map[u.user].dl, ul: map[u.user].ul } : { ...u, online: false }); saveData(); renderUsers(); updateDashboard(); } catch (e) {} }
+    async function syncUsersFromSAS4(showAlert = false) {
+        const srv = getActiveServer(); if (!srv || !srv.token) return;
+        try {
+            const data = await sasRequest('/index/user', { page: 1, count: 500 }, 'POST'), rows = data.data || data.users || []; if (!Array.isArray(rows)) throw new Error('صيغة البيانات غير متوقعة.');
+            const today = new Date(), todayISO = getTodayISO();
+            const sasList = rows.map(r => { const ex = subscribers.find(s => String(s.id) === String(r.id) || s.user === r.username), un = r.username, exp = (r.expiration || '').substring(0, 10); let status = 'expired'; if (exp) { const diff = Math.ceil((new Date(exp) - today) / 86400000); status = diff < 0 ? 'expired' : (diff <= 3 ? 'expiring' : 'active'); } const pName = (r.profile_details && r.profile_details.name) ? r.profile_details.name : (r.profile_name || 'ساس 4'), pr = getProfilePrices(pName), sell = pr.sell || 30000; let debt = ex ? Number(ex.debt || 0) : 0, subDate = ex ? (ex.subDate || todayISO) : ((r.last_online || r.created_at || todayISO).substring(0, 10)); if (ex && ex.expiry && exp && new Date(exp) > new Date(ex.expiry)) { debt += sell; subDate = todayISO; pushActivationNotif(ex.name); } return { id: r.id, name: ((r.firstname || '') + ' ' + (r.lastname || '')).trim() || un, user: un, ip: r.static_ip || r.ip || r.ip_address || r.framedipaddress || (ex ? ex.ip : '') || '', phone: customPhones[un] || (ex ? ex.phone : '') || r.phone || '', profile: pName, price: sell, costPrice: pr.cost, debt, subDate, status, expiry: exp, online: ex ? ex.online : false, dl: ex ? ex.dl : 0, ul: ex ? ex.ul : 0, synced: true }; });
+            subscribers = [...subscribers.filter(s => s.localOnly && !sasList.some(x => x.user === s.user)), ...sasList];
+            saveData(); await syncOnlineFromSAS4(); updateDashboard(); renderUsers(); renderDebts(); setSasStatus(`متصل ✓ (${sasList.length})`); addLog('مزامنة ساس', `تم تحديث ${sasList.length} مشترك`);
+            if (showAlert) alert(`✅ تمت المزامنة (${sasList.length} مشترك)`);
+        } catch (e) { setSasStatus('فشل المزامنة'); if (showAlert) alert('⚠️ تعذرت المزامنة:\n' + e.message); }
+    }
+    async function syncAllFromSAS4(showAlert = false) { const srv = getActiveServer(); if (!srv || !srv.token) { if (showAlert) { switchPage('settings'); alert('أضف أو فعّل سيرفر SAS4 أولاً.'); } return; } await syncProfilesFromSAS4(false); await syncUsersFromSAS4(showAlert); await syncAllBalances(false); }
+
+    /* ===== إضافة مشترك داخل التطبيق + إضافته تلقائياً داخل SAS4 ===== */
+    async function addNewUser(e) {
+        e.preventDefault();
+        const statusEl = document.getElementById('addUserStatus'), btn = document.getElementById('addUserBtn');
+        const fullName = document.getElementById('newName').value.trim(), parts = fullName.split(/\s+/);
+        const username = document.getElementById('newUser').value.trim(), password = document.getElementById('newPass').value.trim() || '1234';
+        const ip = document.getElementById('newIp').value.trim(), phone = normalizeIraqPhone(document.getElementById('newPhone').value.trim());
+        const profileParts = (document.getElementById('newProfile').value || 'star1|30000|1').split('|');
+        const profileName = profileParts[0] || 'star1', profileId = Number(profileParts[2] || 1);
+        const sellPrice = Number(document.getElementById('newPrice').value) || 30000, debt = Number(document.getElementById('newDebt').value) || 0;
+        const expiry = document.getElementById('newExpiry').value;
+
+        const srv = getActiveServer();
+        if (!srv || !srv.token) { alert('⚠️ لا يوجد سيرفر SAS4 متصل! اربط السيرفر من الإعدادات أولاً.'); return switchPage('settings'); }
+
+        statusEl.style.display = 'block'; statusEl.innerText = 'جاري إرسال المشترك إلى SAS4...'; btn.disabled = true;
+        try {
+            const payload = { username, password, confirm_password: password, firstname: parts[0] || fullName, lastname: parts.slice(1).join(' ') || '', phone, profile_id: profileId, enabled: 1 };
+            if (expiry) payload.expiration = `${expiry} 23:59:59`;
+            if (ip) payload.static_ip = ip;
+            await sasRequest('/user', payload, 'POST');
+            customPhones[username] = phone;
+            if (debt > 0) subscribers.unshift({ id: 'tmp_' + Date.now(), name: fullName, user: username, ip, phone, profile: profileName, price: sellPrice, costPrice: getProfilePrices(profileName).cost, debt, subDate: getTodayISO(), status: 'active', expiry, online: false, dl: 0, ul: 0 });
+            saveData();
+            statusEl.innerText = 'جاري مزامنة المشتركين والرصيد من الساس...';
+            await syncUsersFromSAS4(false);
+            await syncAllBalances(false);
+            document.getElementById('addUserForm').reset();
+            statusEl.style.display = 'none';
+            addLog('إضافة مشترك', `تمت إضافة ${fullName} (${username}) داخل SAS4 تلقائياً`);
+            alert('✅ تمت إضافة المشترك في التطبيق وداخل SAS4 ومزامنة الرصيد بنجاح!');
+            switchPage('users');
+        } catch (err) {
+            statusEl.innerText = '❌ فشل الإضافة في SAS4';
+            alert('❌ لم يتم الإضافة داخل SAS4!\nالسبب: ' + err.message);
+        } finally { btn.disabled = false; }
+    }
+
+    async function renewUser(id) {
+        const u = subscribers.find(x => String(x.id) === String(id)); if (!u) return;
+        const pr = getProfilePrices(u.profile), sell = pr.sell || Number(u.price), profit = sell - (pr.cost || 0);
+        if (!confirm(`تجديد اشتراك: ${u.name}\nالباقة: ${u.profile}\nالسعر: ${sell.toLocaleString()} د.ع`)) return;
+        try { await sasRequest('/user/activate', { user_id: Number(u.id), method: 'credit', transaction_id: 'APP_' + Date.now() }, 'POST'); u.status = 'active'; u.subDate = getTodayISO(); u.debt = (Number(u.debt) || 0) + sell; todayCash += sell; todayProfit += profit; todayActCount += 1; todayActCash += sell; pushActivationNotif(u.name); addLog('تجديد اشتراك', `تم تفعيل ${u.name} (${u.profile})`); saveData(); updateDashboard(); renderUsers(); renderDebts(); renderNotifications(); await syncUsersFromSAS4(false); await syncAllBalances(false); if (confirm('✅ تم التجديد!\nإرسال رسالة واتساب؟')) sendWaMsg(u.id, 'renew'); }
+        catch (err) { alert('❌ فشل التفعيل في الساس!\nالسبب: ' + err.message); }
+    }
+
+    function getLiveItems() { if (currentLiveFilter === 'nanos') return subscribers.filter(u => u.ip).map(u => ({ key: 'sub-' + u.id, name: u.name, type: 'نانو', ip: u.ip, proto: 'http' })); const base = devices.map(d => ({ key: 'dev-' + d.id, name: d.name, type: d.type, ip: d.ip, proto: d.proto || 'http' })); return currentLiveFilter === 'down' ? base.filter(x => liveResults[x.key]?.state === 'down') : base; }
+    function pingHost(ip, proto = 'http') { return new Promise(r => { const c = new AbortController(), t = setTimeout(() => { c.abort(); r({ state: 'down' }); }, 2500); fetch(`${proto}://${ip}/?t=${Date.now()}`, { mode: 'no-cors', cache: 'no-store', signal: c.signal }).then(() => { clearTimeout(t); r({ state: 'up' }); }).catch(() => { clearTimeout(t); r({ state: 'down' }); }); }); }
+    async function runLiveCheck() { const items = getLiveItems(); await Promise.all(items.map(async i => { liveResults[i.key] = await pingHost(i.ip, i.proto); renderLiveList(); })); document.getElementById('liveLastCheck').innerText = `آخر فحص: ${new Date().toLocaleTimeString('ar-IQ')}`; }
+    function renderLiveList() { const items = getLiveItems(); document.getElementById('live-total').innerText = items.length; document.getElementById('live-up').innerText = items.filter(x => liveResults[x.key]?.state === 'up').length; document.getElementById('live-down').innerText = items.filter(x => liveResults[x.key]?.state === 'down').length; document.getElementById('liveList').innerHTML = items.map(i => `<div class="live-card ${liveResults[i.key]?.state || ''}"><div><b>${i.name}</b><br><span class="ip-chip">${i.ip}</span></div><span class="badge ${liveResults[i.key]?.state === 'up' ? 'active' : 'expired'}">${liveResults[i.key]?.state === 'up' ? '🟢 شغّال' : '🔴 طافي'}</span></div>`).join(''); }
+    function setLiveFilter(f, b) { currentLiveFilter = f; b.parentElement.querySelectorAll('.filter-btn').forEach(x => x.classList.remove('active')); b.classList.add('active'); runLiveCheck(); }
+    function startLiveLoop() { stopLiveLoop(); liveRunning = true; runLiveCheck(); liveTimer = setInterval(() => { if (document.getElementById('page-live').classList.contains('active') && liveRunning) runLiveCheck(); }, 10000); }
+    function stopLiveLoop() { if (liveTimer) clearInterval(liveTimer); }
+    function toggleLiveMonitor() { liveRunning = !liveRunning; document.getElementById('liveToggleBtn').innerText = liveRunning ? '⏸️ إيقاف' : '▶️ تشغيل'; }
+    function addDevice(e) { e.preventDefault(); const n = document.getElementById('devName').value; devices.unshift({ id: Date.now(), name: n, type: document.getElementById('devType').value, proto: document.getElementById('devProto').value, ip: document.getElementById('devIp').value, note: document.getElementById('devNote').value }); saveData(); renderDevices(); document.getElementById('addDeviceForm').reset(); addLog('إضافة جهاز', n); }
+    function deleteDevice(id) { if (confirm('حذف الجهاز؟')) { devices = devices.filter(d => d.id !== id); saveData(); renderDevices(); } }
+    function setDeviceFilter(f, b) { currentDeviceFilter = f; b.parentElement.querySelectorAll('.filter-btn').forEach(x => x.classList.remove('active')); b.classList.add('active'); renderDevices(); }
+    function renderDevices() { const list = document.getElementById('devicesList'); if (currentDeviceFilter === 'nanos') { list.innerHTML = subscribers.map(u => `<div class="user-card"><div class="user-top"><b>${u.name}</b><span class="ip-chip">${u.ip || '-'}</span></div><button class="btn-sm btn-open" onclick="openDeviceIp('${u.ip || ''}')">🌐 دخول</button></div>`).join(''); return; } list.innerHTML = devices.map(d => `<div class="user-card"><div class="user-top"><b>${d.name}</b><span class="badge device-type">${d.type}</span></div><div class="user-meta"><span class="ip-chip">${d.ip}</span> ${d.note || ''}</div><div class="user-actions"><button class="btn-sm btn-open" onclick="openDeviceIp('${d.ip}','${d.proto}')">🌐 دخول</button><button class="btn-sm btn-del" onclick="deleteDevice(${d.id})">🗑️</button></div></div>`).join(''); }
+    function renderProfiles() { document.getElementById('profiles-profit-val').innerText = todayProfit.toLocaleString() + ' د.ع'; document.getElementById('profilesList').innerHTML = profiles.map((p, i) => `<div class="user-card"><div class="user-top"><b>${p.name}</b><span class="badge active">ربح: ${(p.sellPrice - p.costPrice).toLocaleString()}</span></div><div class="price-row"><input type="number" id="c-${i}" value="${p.costPrice}"><input type="number" id="s-${i}" value="${p.sellPrice}"></div><button class="submit-btn" onclick="profiles[${i}].costPrice=Number(document.getElementById('c-${i}').value);profiles[${i}].sellPrice=Number(document.getElementById('s-${i}').value);saveData();renderProfiles();addLog('تعديل سعر باقة','${p.name}');">💾 حفظ</button></div>`).join(''); }
+    function populateProfileSelect() { const s = document.getElementById('newProfile'); if (s) s.innerHTML = profiles.map(p => `<option value="${p.name}|${p.sellPrice}|${p.id}">${p.name} (${p.sellPrice})</option>`).join(''); }
+    function autoFillPrice() { document.getElementById('newPrice').value = document.getElementById('newProfile').value.split('|')[1] || 30000; }
+
+    function setDebtSort(mode, btn) { currentDebtSort = mode; document.querySelectorAll('.debt-sort-row .d-sort-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); renderDebts(); }
+    function renderDebts() {
+        document.getElementById('total-debt-val').innerText = subscribers.reduce((s, u) => s + (Number(u.debt) || 0), 0).toLocaleString() + ' د.ع';
+        const q = ((document.getElementById('debtSearchInput') || {}).value || '').trim().toLowerCase();
+        let d = subscribers.filter(u => Number(u.debt) > 0 && (!q || (u.name || '').toLowerCase().includes(q) || (u.user || '').toLowerCase().includes(q) || (u.phone || '').toLowerCase().includes(q)));
+        if (currentDebtSort === 'highest') d.sort((a, b) => Number(b.debt) - Number(a.debt));
+        else if (currentDebtSort === 'lowest') d.sort((a, b) => Number(a.debt) - Number(b.debt));
+        else if (currentDebtSort === 'oldest') d.sort((a, b) => (a.subDate || '9999-12-31').localeCompare(b.subDate || '9999-12-31'));
+        document.getElementById('debtsList').innerHTML = d.length ? d.map(u => `<div class="user-card" style="border-right:4px solid #dc2626;"><div class="user-top"><div class="user-name">${u.name}</div><span class="badge debt">${Number(u.debt).toLocaleString()} د.ع</span></div><div class="user-meta">اليوزر: <b>${u.user}</b> | الباقة: <b>${u.profile}</b><br>تاريخ الاشتراك/الدين: <b>${u.subDate || '-'}</b> | الانتهاء: <b>${u.expiry || '-'}</b><br>📱 واتساب: <b style="direction:ltr;display:inline-block;">${u.phone || 'غير مسجل'}</b> <button onclick="editSubPhone('${u.id}')" style="background:#e5e7eb;border:none;border-radius:6px;padding:1px 7px;font-size:11px;cursor:pointer;margin-right:4px;">تعديل الرقم</button></div><div class="user-actions"><button class="btn-sm btn-pay" onclick="payDebt('${u.id}')">💵 تسديد دين</button><button class="btn-sm btn-renew" onclick="addManualDebt('${u.id}')">➕ إضافة دين</button></div><div class="user-actions" style="margin-top:6px;"><button class="btn-sm btn-wa" onclick="sendWaMsg('${u.id}', 'add_debt')">💬 تذكير دين</button><button class="btn-sm btn-open" onclick="sendWaMsg('${u.id}', 'pay_debt', ${Number(u.debt)})">💬 وصل تسديد</button></div></div>`).join('') : `<div class="user-card" style="text-align:center;color:#15803d;">لا توجد ديون مسجلة حالياً ✅</div>`;
+    }
+
+    function renderTasks() { document.getElementById('tasksList').innerHTML = tasks.map(t => `<div class="task-card"><div class="task-left"><input type="checkbox" ${t.done ? 'checked' : ''} onchange="t.done=!t.done;saveData();renderTasks()"><span class="task-text ${t.done ? 'done' : ''}">${t.text}</span></div><button class="btn-sm btn-del" onclick="tasks=tasks.filter(x=>x.id!==${t.id});saveData();renderTasks()">🗑️</button></div>`).join(''); }
+    function addTask() { const i = document.getElementById('newTaskInput'); if (!i.value.trim()) return; tasks.unshift({ id: Date.now(), text: i.value.trim(), done: false }); addLog('مهمة جديدة', i.value.trim()); i.value = ''; saveData(); renderTasks(); }
+    function switchPage(p) {
+        document.querySelectorAll('.page').forEach(x => x.classList.remove('active')); document.querySelectorAll('.nav-f').forEach(x => x.classList.remove('active'));
+        document.getElementById('page-' + p).classList.add('active'); const n = document.getElementById('nav-' + p); if (n) n.classList.add('active');
+        if (p === 'live') startLiveLoop(); else stopLiveLoop();
+        if (p === 'users') renderUsers(); if (p === 'devices') renderDevices(); if (p === 'debts') renderDebts(); if (p === 'profiles') renderProfiles(); if (p === 'tasks') renderTasks();
+        if (p === 'notifications') renderNotifications(); if (p === 'logs') renderLogs(); if (p === 'wa-templates') loadWaTemplatesUI(); if (p === 'more') updateGreeting();
+        if (p === 'profile') loadProfileUI(); if (p === 'office-settings') loadOfficeUI();
+        if (p === 'add-user') { populateProfileSelect(); const d = new Date(); d.setMonth(d.getMonth() + 1); const e = document.getElementById('newExpiry'); if (e && !e.value) e.value = d.toISOString().substring(0, 10); }
+        if (p === 'settings') renderServersList();
+    }
+    function openUsersWithFilter(f) { currentFilter = f; document.querySelectorAll('#userFilterChips .f-chip').forEach(x => x.classList.toggle('active', x.dataset.f === f)); switchPage('users'); renderUsers(); }
+    function exportBackup() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ subscribers, profiles, devices, tasks, activityLogs, appNotifications, waTemplates, officeSettings, sasServers, activeServerId })], { type: 'application/json' })); a.download = 'wakeelnet-backup.json'; a.click(); addLog('نسخة احتياطية', 'تم تصدير نسخة احتياطية.'); }
+    function importBackup(e) { const r = new FileReader(); r.onload = x => { try { const d = JSON.parse(x.target.result); if (d.subscribers) subscribers = d.subscribers; if (d.sasServers) sasServers = d.sasServers; if (d.activeServerId) activeServerId = d.activeServerId; if (d.activityLogs) activityLogs = d.activityLogs; if (d.appNotifications) appNotifications = d.appNotifications; if (d.waTemplates) waTemplates = d.waTemplates; if (d.officeSettings) officeSettings = d.officeSettings; saveData(); updateDashboard(); renderServersList(); renderDebts(); alert('تمت الاستعادة!'); } catch { alert('ملف غير صالح'); } }; r.readAsText(e.target.files[0]); }
+    function resetTodayCash() { if (confirm('تصفير اليومية؟')) { todayCash = todayProfit = todayActCount = todayActCash = todayDebtCount = todayPaidDebt = 0; saveData(); updateDashboard(); addLog('تصفير اليومية', 'تم تصفير عدادات اليومية.'); } }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        setTodayDate(); updateGreeting(); updateDashboard(); populateProfileSelect(); renderServersList(); renderDebts();
+        if (getActiveServer()) setTimeout(() => syncAllFromSAS4(false), 700);
+    });
+</script>
+</body>
+</html>
