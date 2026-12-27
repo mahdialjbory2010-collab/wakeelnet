@@ -1320,7 +1320,41 @@ function deleteDirectDevice(id) {
   saveDirectDevicesList(getDirectDevices().filter(d => d.id !== id));
 }
 
-function openDeviceWeb(ip) {
+function openDeviceWeb(ip, useHttps = false) {
+  let clean = ip.trim();
+  if (!clean.startsWith('http://') && !clean.startsWith('https://')) {
+    clean = (useHttps ? 'https://' : 'http://') + clean;
+  }
+  window.open(clean, '_system');
+}
+
+function renderDirectDevices() {
+  const el = document.getElementById('direct-devices-list');
+  if (!el) return;
+  const list = getDirectDevices();
+  if (list.length === 0) {
+    el.innerHTML = '<div style="text-align:center; color:#666; padding:16px;">لا توجد أجهزة مضافة بعد. اضغط "+ إضافة جهاز".</div>';
+    return;
+  }
+
+  el.innerHTML = list.map(d => `
+    <div style="background:#fff; border:1px solid #e5e7eb; border-radius:10px; padding:10px; margin-bottom:8px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div style="font-weight:bold; font-size:15px;">${d.name}</div>
+          <div style="font-size:12px; color:#6b7280;">${d.ip} • ${d.type}</div>
+        </div>
+        <button onclick="deleteDirectDevice('${d.id}')" style="background:#fff; color:#dc2626; border:1px solid #fecaca; padding:4px 8px; border-radius:6px; font-size:11px;">حذف</button>
+      </div>
+      <div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;">
+        <button onclick="openDeviceWeb('${d.ip}', false)" style="flex:1; background:#0f5132; color:#fff; border:none; padding:6px; border-radius:6px; font-size:12px;">دخول HTTP</button>
+        ${d.type !== 'mikrotik' ? `<button onclick="openDeviceWeb('${d.ip}', true)" style="flex:1; background:#0284c7; color:#fff; border:none; padding:6px; border-radius:6px; font-size:12px;">دخول HTTPS</button>` : ''}
+        ${d.type === 'mikrotik' ? `<button onclick="checkMikrotikDirect('${d.id}')" style="flex:1; background:#2563eb; color:#fff; border:none; padding:6px; border-radius:6px; font-size:12px;">فحص المنافذ والـ CPU</button>` : ''}
+      </div>
+      <div id="status-${d.id}" style="margin-top:8px;"></div>
+    </div>
+  `).join('');
+}
   const url = ip.startsWith('http') ? ip : 'http://' + ip;
   window.open(url, '_system');
 }
