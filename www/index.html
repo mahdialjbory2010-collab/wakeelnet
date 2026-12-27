@@ -1120,8 +1120,6 @@ async function addAndLoginServer() {
     alert('خطأ الاتصال بالرابط:\n' + url + '/login\n\nالسبب:\n' + (e.message || e));
   }
 }
-    }
-
     async function syncProfilesFromSAS4(showAlert = false) { try { const data = await sasRequest('/index/profile', { page: 1, count: 100 }, 'POST'), rows = data.data || data.profiles || []; if (Array.isArray(rows) && rows.length) { profiles = rows.map(r => { const ex = profiles.find(p => p.id === r.id || p.name === r.name); return { id: r.id, name: r.name, costPrice: ex ? ex.costPrice : Number(r.price || 0), sellPrice: ex ? ex.sellPrice : Number(r.price || 0) }; }); saveData(); renderProfiles(); populateProfileSelect(); if (showAlert) alert(`✅ تم سحب ${profiles.length} باقة!`); } } catch (e) { if (showAlert) alert('⚠️ تعذر سحب الباقات:\n' + e.message); } }
     async function syncOnlineFromSAS4() { try { const data = await sasRequest('/index/online', { page: 1, count: 300 }, 'POST'), rows = data.data || data.online || data.users || []; if (!Array.isArray(rows)) return; const map = {}; rows.forEach(o => { const un = o.username || o.user || ''; if (un) map[un] = { ip: o.framedipaddress || o.ip || o.ip_address || '', dl: o.download || o.acctinputoctets || 0, ul: o.upload || o.acctoutputoctets || 0 }; }); subscribers = subscribers.map(u => map[u.user] ? { ...u, online: true, ip: map[u.user].ip || u.ip, dl: map[u.user].dl, ul: map[u.user].ul } : { ...u, online: false }); saveData(); renderUsers(); updateDashboard(); } catch (e) {} }
     async function syncUsersFromSAS4(showAlert = false) {
